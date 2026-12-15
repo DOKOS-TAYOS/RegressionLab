@@ -62,67 +62,71 @@
 | **[Configuration](docs/configuration.md)** | Configuration options |
 | **[API Documentation](docs/api/index.md)** | Technical reference for developers |
 
-## 🚀 Quick Start
+## Quick Start
 
-### 🌐 Web Version (Easiest)
+The repository version is **1.1.4**. The Microsoft Store desktop edition is a separate distribution with its own installation and updates. The steps below apply to the Git checkout and do not modify the Store installation.
 
-<div align="center">
+### Web version
 
-**[👉 Try RegressionLab Online Now 👈](https://regressionlab.streamlit.app/)**
+The [hosted web app](https://regressionlab.streamlit.app/) can be opened in a browser. For local use, follow the installation steps below.
 
-*No installation required!*
+### Install on Windows with PowerShell
 
-</div>
+Install Git and Python 3.12 or newer first.
 
-### 💻 Desktop Installation
-
-**Quick Installation (Recommended):**
-
-**Windows:**
-```batch
-install.bat
+```powershell
+git clone https://github.com/DOKOS-TAYOS/RegressionLab.git
+Set-Location RegressionLab
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+Copy-Item .env.example .env
 ```
 
-**Linux/macOS:**
+### Install on Linux or macOS with Bash
+
+Install Git, Python 3.12 or newer and Tkinter for the desktop interface.
+
 ```bash
-chmod +x install.sh
-./install.sh
+git clone https://github.com/DOKOS-TAYOS/RegressionLab.git
+cd RegressionLab
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+cp .env.example .env
 ```
 
-**Manual Installation:**
+Use the executable for your installed supported Python version if 3.12 is unavailable. The setup scripts also create or reuse `.venv` and install the requirements. Review `setup.bat` or `setup.sh` before running them, since they may install system software. The `install.bat` and `install.sh` scripts clone the project and run setup.
 
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/DOKOS-TAYOS/RegressionLab.git
-   cd RegressionLab
-   ```
+### Desktop application
 
-2. Create and activate a virtual environment:
-   ```bash
-   python -m venv venv
-   # Windows
-   venv\Scripts\activate
-   # Linux/macOS
-   source venv/bin/activate
-   ```
+From the repository directory, use the launcher for your system.
 
-3. Install dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
+```powershell
+.\bin\run.bat
+```
 
-4. Run the application:
-   ```bash
-   # Desktop version (Tkinter)
-   python src/main_program.py
-   # Or use the launcher: bin\run.bat (Windows) / ./bin/run.sh (Linux/macOS)
+```bash
+bash bin/run.sh
+```
 
-   # Web version (Streamlit)
-   streamlit run src/streamlit_app/app.py
-   # Or use: bin\run_streamlit.bat (Windows) / ./bin/run_streamlit.sh (Linux/macOS)
-   ```
+For a visible console, add `--dev` to the desktop launcher. Close the desktop window to exit.
 
+### Local Streamlit
 
+```powershell
+.\bin\run_streamlit.bat
+```
+
+```bash
+bash bin/run_streamlit.sh
+```
+
+Open the local URL printed in the terminal. Press Ctrl+C to stop the server. These launchers use the same `.venv` as the installation steps.
+
+### First fit
+
+Open the desktop application or local Streamlit app. Select a linear fit with intercept and load `input/Linear1.csv` from the repository. Select `F(N)` as X and `a(m/s^2)` as Y. Run the fit and inspect the fitted line and results. The file also includes uncertainty columns `uF(N)` and `ua(m/s^2)`.
 ## 🎯 Use Cases
 
 <div align="center">
