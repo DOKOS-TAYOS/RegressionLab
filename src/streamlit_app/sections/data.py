@@ -1,5 +1,6 @@
 """Data loading and display for the Streamlit app."""
 
+import hashlib
 import io
 import tempfile
 from pathlib import Path
@@ -77,29 +78,21 @@ def load_uploaded_file(uploaded_file: Any) -> Optional[Any]:
     Returns:
         DataFrame with loaded data, or None if loading fails.
     """
-    from loaders import csv_reader, excel_reader, txt_reader
+    from loaders import load_data
+    from config import DATA_FILE_TYPES
 
     try:
-        file_extension = uploaded_file.name.split(".")[-1].lower()
+        file_extension = Path(uploaded_file.name).suffix.lower().lstrip(".")
+        if file_extension not in DATA_FILE_TYPES:
+            st.error(t("error.unsupported_file_type", file_type=file_extension))
+            return None
 
-        with tempfile.NamedTemporaryFile(
-            delete=False, suffix=f".{file_extension}"
-        ) as tmp_file:
-            tmp_file.write(uploaded_file.getvalue())
-            tmp_path = Path(tmp_file.name)
-
-        try:
-            if file_extension == "csv":
-                data = csv_reader(str(tmp_path))
-            elif file_extension == "xlsx":
-                data = excel_reader(str(tmp_path))
-            elif file_extension == "txt":
-                data = txt_reader(str(tmp_path))
-            else:
-                st.error(t("error.unsupported_file_type", file_type=file_extension))
-                return None
-        finally:
-            tmp_path.unlink(missing_ok=True)
+        # Never construct a server path from the uploaded filename. The directory
+        # and its contents are cleaned up even on a write or parsing failure.
+        with tempfile.TemporaryDirectory(prefix="regressionlab_upload_") as directory:
+            tmp_path = Path(directory) / f"input.{file_extension}"
+            tmp_path.write_bytes(uploaded_file.getvalue())
+            data = load_data(str(tmp_path), file_extension)
 
         logger.info(t("log.data_loaded", rows=len(data), cols=len(data.columns)))
         return data
@@ -237,6 +230,7 @@ def show_data_with_pair_plots(
         df_key = f"{key_prefix}_df"
         fid_key = f"{key_prefix}_file_id"
         if st.session_state.get(fid_key) != file_id:
+            clear_view_data_state(key_prefix)
             st.session_state[df_key] = data
             st.session_state[fid_key] = file_id
         if df_key in st.session_state:
@@ -296,13 +290,17 @@ def show_data_with_pair_plots(
             _render_view_data_help()
 
 
-def get_temp_output_dir() -> Path:
-    """Get or create a temporary directory for plots. Uses session-specific temp directory."""
-    if "temp_output_dir" not in st.session_state:
-        temp_dir = tempfile.mkdtemp(prefix="regressionlab_")
-        st.session_state.temp_output_dir = temp_dir
-        logger.info(f"Created temporary output directory: {temp_dir}")
-    return Path(st.session_state.temp_output_dir)
+def uploaded_file_identity(uploaded_file: Any) -> str:
+    """Identify the actual upload, including a replacement with the same name."""
+    extension = Path(uploaded_file.name).suffix.lower()
+    digest = hashlib.sha256(uploaded_file.getvalue()).hexdigest()
+    return f"{extension}:{digest}"
+
+
+def clear_view_data_state(key_prefix: str) -> None:
+    """Release the previous upload and derived data when no valid file is selected."""
+    for suffix in ("df", "file_id", "show_pair_plots", "pair_vars"):
+        st.session_state.pop(f"{key_prefix}_{suffix}", None)
 
 
 def get_variable_names(data: Any, filter_uncertainty: bool = True) -> List[str]:

@@ -7,7 +7,12 @@ import streamlit as st
 from config import DATA_FILE_TYPES
 from i18n import t
 
-from streamlit_app.sections.data import load_uploaded_file, show_data_with_pair_plots
+from streamlit_app.sections.data import (
+    clear_view_data_state,
+    load_uploaded_file,
+    show_data_with_pair_plots,
+    uploaded_file_identity,
+)
 from streamlit_app.sections.fitting import (
     _create_equation_options,
     _show_plot_title_checkbox,
@@ -35,8 +40,10 @@ def mode_view_data(_equation_types: List[str]) -> None:
             show_data_with_pair_plots(
                 data,
                 key_prefix="view_data",
-                file_id=uploaded_file.name,
+                file_id=uploaded_file_identity(uploaded_file),
             )
+            return
+    clear_view_data_state("view_data")
 
 
 def mode_normal_fitting(equation_types: List[str]) -> None:

@@ -68,7 +68,7 @@ The repository version is **1.1.4**. The Microsoft Store desktop edition is a se
 
 ### Web version
 
-The [hosted web app](https://regressionlab.streamlit.app/) can be opened in a browser. For local use, follow the installation steps below.
+The [hosted web app](https://regressionlab.streamlit.app/) can be opened in a browser. Uploaded files are processed by the hosting server, not solely on your device. Use non-sensitive datasets; for confidential data, prefer the local desktop application. The hosted service and its logs are separate from the Microsoft Store edition and its privacy notice. For local use, follow the installation steps below.
 
 ### Install on Windows with PowerShell
 
