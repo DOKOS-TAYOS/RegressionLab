@@ -20,10 +20,11 @@ These libraries are used at application runtime.
 | **scipy**        | `>=1.17,<2.0`              | BSD-3-Clause                                 |
 | **pandas**       | `>=2.3,<4.0`               | BSD-3-Clause                                 |
 | **openpyxl**     | `>=3.1,<4.0`               | MIT                                          |
+| **defusedxml**   | `>=0.7.1,<1.0`             | Python Software Foundation License 2.0      |
 | **python-dotenv**| `>=1.2.2,<2.0`             | BSD-3-Clause                                 |
 | **colorama**     | `>=0.4,<1.0`               | BSD-3-Clause                                 |
 | **PyYAML**       | `>=6.0,<7.0`               | MIT                                          |
-| **Pillow**       | `>=12.2.0,<13.0`           | PIL License / HPND (permissive, MIT-like)     |
+| **Pillow**       | `>=13.0.0,<14.0`           | PIL License / HPND (permissive, MIT-like)     |
 | **streamlit**    | `>=1.54.0,<2.0`            | Apache License 2.0                           |
 
 ---

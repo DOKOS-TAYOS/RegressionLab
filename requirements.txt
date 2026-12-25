@@ -15,6 +15,7 @@ pandas>=2.3,<4.0
 
 # Excel file support
 openpyxl>=3.1,<4.0
+defusedxml>=0.7.1,<1.0
 
 # Image processing for GUI
 Pillow>=13.0.0,<14.0

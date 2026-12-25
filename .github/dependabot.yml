@@ -12,14 +12,18 @@ updates:
     labels:
       - "dependencies"
       - "python"
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - version-update:semver-minor
+          - version-update:semver-patch
     groups:
       python-dependencies:
         applies-to: version-updates
         patterns:
           - "*"
         update-types:
-          - "minor"
-          - "patch"
+          - "major"
       security-updates:
         applies-to: security-updates
         patterns:
@@ -36,14 +40,18 @@ updates:
     labels:
       - "dependencies"
       - "documentation"
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - version-update:semver-minor
+          - version-update:semver-patch
     groups:
       docs-dependencies:
         applies-to: version-updates
         patterns:
           - "*"
         update-types:
-          - "minor"
-          - "patch"
+          - "major"
       security-updates:
         applies-to: security-updates
         patterns:
@@ -60,14 +68,18 @@ updates:
     labels:
       - "dependencies"
       - "github-actions"
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - version-update:semver-minor
+          - version-update:semver-patch
     groups:
       github-actions:
         applies-to: version-updates
         patterns:
           - "*"
         update-types:
-          - "minor"
-          - "patch"
+          - "major"
       security-updates:
         applies-to: security-updates
         patterns:

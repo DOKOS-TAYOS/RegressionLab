@@ -72,12 +72,12 @@ The [hosted web app](https://regressionlab.streamlit.app/) can be opened in a br
 
 ### Install on Windows with PowerShell
 
-Install Git and Python 3.12 or newer first.
+Install Git and Python 3.12 or newer first (Python 3.14 is recommended for a new environment).
 
 ```powershell
 git clone https://github.com/DOKOS-TAYOS/RegressionLab.git
 Set-Location RegressionLab
-py -3.12 -m venv .venv
+py -3.14 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 Copy-Item .env.example .env
@@ -85,18 +85,18 @@ Copy-Item .env.example .env
 
 ### Install on Linux or macOS with Bash
 
-Install Git, Python 3.12 or newer and Tkinter for the desktop interface.
+Install Git, Python 3.12 or newer (3.14 recommended), and Tkinter for the desktop interface.
 
 ```bash
 git clone https://github.com/DOKOS-TAYOS/RegressionLab.git
 cd RegressionLab
-python3.12 -m venv .venv
+python3.14 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 cp .env.example .env
 ```
 
-Use the executable for your installed supported Python version if 3.12 is unavailable. The setup scripts also create or reuse `.venv` and install the requirements. Review `setup.bat` or `setup.sh` before running them, since they may install system software. The `install.bat` and `install.sh` scripts clone the project and run setup.
+Use the executable for your installed supported Python version if 3.14 is unavailable. For an existing environment, preserve your data and preferences and create a separate environment for the new interpreter before replacing the old one. The setup scripts also create or reuse `.venv` and install the requirements. Review `setup.bat` or `setup.sh` before running them, since they may install system software. The `install.bat` and `install.sh` scripts clone the project and run setup.
 
 ### Desktop application
 
@@ -139,7 +139,7 @@ Open the desktop application or local Streamlit app. Select a linear fit with in
 
 ## 🛠️ Requirements
 
-- Python 3.12 or higher (3.13 supported)
+- Python 3.12 or higher; Python 3.14 recommended for new installations
 - Windows 10/11, macOS 10.14+, or Linux
 - 4 GB RAM minimum (8 GB recommended)
 
@@ -154,11 +154,12 @@ Open the desktop application or local Streamlit app. Select a linear fit with in
 | **SciPy** | >= 1.17 | Scientific computing and curve fitting |
 | **Pandas** | >= 2.3 | Data manipulation |
 | **OpenPyXL** | >= 3.1 | Excel file handling |
-| **Pillow** | >= 10.0 | Image handling (GUI, logos) |
+| **defusedxml** | >= 0.7.1 | Harden OpenPyXL's XML parser against entity expansion |
+| **Pillow** | >= 13.0.0 | Image handling (GUI, logos) |
 | **Python-dotenv** | >= 1.0 | Environment configuration |
 | **Colorama** | >= 0.4 | Terminal colors |
 | **PyYAML** | >= 6.0 | YAML config (equations) |
-| **Streamlit** | >= 1.31 | Web interface |
+| **Streamlit** | >= 1.54.0 | Web interface |
 
 ### Optional
 
