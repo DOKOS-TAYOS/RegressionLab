@@ -1,4 +1,5 @@
 @echo off
+setlocal
 REM ============================================================================
 REM RegressionLab - Setup Script for Windows
 REM ============================================================================
@@ -14,47 +15,52 @@ echo    RegressionLab Setup (Windows)
 echo ====================================
 echo.
 
-REM Check if Python is installed
-python --version >nul 2>&1
-if errorlevel 1 (
-    echo ERROR: Python is not installed or not in PATH
-    echo Please install Python 3.12 or higher from https://www.python.org/
-    pause
-    exit /b 1
-)
-
-echo [1/7] Checking Python version...
-python --version
-
-REM Check Python version is 3.12 or higher
-python -c "import sys; exit(0 if sys.version_info >= (3, 12) else 1)" >nul 2>&1
-if errorlevel 1 (
-    echo ERROR: Python 3.12 or higher is required
-    pause
-    exit /b 1
-)
-echo       Python version OK
-
-echo.
-echo [2/7] Creating virtual environment...
+REM Reuse an existing environment; never delete one or install into global Python.
+set "VENV_PYTHON=%CD%\.venv\Scripts\python.exe"
+echo [1/7] Selecting Python and creating a virtual environment if needed...
 if exist .venv (
-    echo       Virtual environment already exists, skipping creation
+    if not exist "%VENV_PYTHON%" goto :bad_venv
+    echo       Existing virtual environment preserved
 ) else (
-    python -m venv .venv
-    echo       Virtual environment created
+    py -3.14 -c "import sys; raise SystemExit(0 if sys.version_info >= (3, 12) else 1)" >nul 2>&1
+    if not errorlevel 1 (
+        py -3.14 -m venv .venv
+    ) else (
+        python -c "import sys; raise SystemExit(0 if sys.version_info >= (3, 12) else 1)" >nul 2>&1
+        if errorlevel 1 goto :missing_python
+        python -m venv .venv
+    )
+    if errorlevel 1 goto :setup_failed
 )
 
 echo.
-echo [3/7] Activating virtual environment...
-call .venv\Scripts\activate.bat
+echo [2/7] Verifying the isolated virtual environment...
+if not exist "%VENV_PYTHON%" goto :bad_venv
+"%VENV_PYTHON%" -c "import pathlib, sys; raise SystemExit(0 if sys.version_info >= (3, 12) and sys.prefix != sys.base_prefix and pathlib.Path(sys.prefix).resolve() == pathlib.Path(sys.argv[1]).resolve() else 1)" "%CD%\.venv" >nul 2>&1
+if errorlevel 1 goto :bad_venv
+"%VENV_PYTHON%" --version
+if errorlevel 1 goto :setup_failed
 
 echo.
-echo [4/7] Upgrading pip...
-python -m pip install --upgrade pip
+echo [3/7] Checking Tkinter for the desktop GUI...
+"%VENV_PYTHON%" -c "import tkinter" >nul 2>&1
+if errorlevel 1 (
+    echo       WARNING: Tkinter is unavailable. Install it for this Python before desktop use.
+) else (
+    echo       Tkinter available
+)
 
 echo.
-echo [5/7] Installing dependencies...
-pip install -r requirements.txt
+echo [4/7] Upgrading pip inside .venv...
+"%VENV_PYTHON%" -m pip install --upgrade pip
+if errorlevel 1 goto :setup_failed
+
+echo.
+echo [5/7] Installing dependencies inside .venv...
+"%VENV_PYTHON%" -m pip install -r requirements.txt
+if errorlevel 1 goto :setup_failed
+"%VENV_PYTHON%" -m pip check
+if errorlevel 1 goto :setup_failed
 
 echo.
 echo [6/7] Setting up environment file...
@@ -93,7 +99,7 @@ echo ====================================
 echo.
 echo To run RegressionLab:
 echo   1. Activate the virtual environment: .venv\Scripts\activate.bat
-echo   2. Run the program: python main_program.py
+echo   2. Run the program: bin\run.bat
 echo.
 echo Or simply use: bin\run.bat
 echo Or double-click the desktop shortcut: RegressionLab.lnk
@@ -103,3 +109,20 @@ echo   1. Edit .env with your preferences (already created during setup)
 echo.
 
 pause
+exit /b 0
+
+:missing_python
+echo ERROR: Install Python 3.12 or newer (3.14 recommended) from https://www.python.org/.
+pause
+exit /b 1
+
+:bad_venv
+echo ERROR: Existing .venv is not a usable Python 3.12+ virtual environment.
+echo Keep or rename it before creating a new environment; it has not been changed.
+pause
+exit /b 1
+
+:setup_failed
+echo ERROR: Setup failed. Check the error shown above before trying again.
+pause
+exit /b 1

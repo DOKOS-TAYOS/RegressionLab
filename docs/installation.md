@@ -10,9 +10,9 @@ Before installing RegressionLab, ensure you have:
 - **Git**: Version control system for cloning the repository.
   - Windows: Download from [git-scm.com](https://git-scm.com/install/windows).
   - macOS: Install via Homebrew `brew install git` or download from [git-scm.com](https://git-scm.com/install/mac).
-  - Linux: `sudo apt-get install git` (Debian/Ubuntu), `sudo dnf install git` (Fedora), `sudo zypper install git` (openSUSE), or `sudo pacman -S git` (Arch). The `install.sh` script can also offer to install Git automatically on supported distributions.
+  - Linux: `sudo apt-get install git` (Debian/Ubuntu), `sudo dnf install git` (Fedora), `sudo zypper install git` (openSUSE), or `sudo pacman -S git` (Arch). Install Git before running `install.sh`; the script does not install system packages.
 
-- **Python**: Version 3.12 or higher (3.13 supported).
+- **Python**: Version 3.12 or higher (3.14 recommended for a new environment).
   - Download from [python.org](https://www.python.org/downloads/).
   - Verify installation: `python --version` or `python3 --version`. On some systems (e.g. Arch Linux) the command may be `python` only; the setup script detects either.
 
@@ -53,7 +53,7 @@ This is the fastest and easiest way to install RegressionLab. The installation s
 
 
 4. Wait for the installation to complete. The script will:
-   - Clone the repository into a `RegressionLab` folder.
+   - Clone the repository into a `regressionlab` folder; if it already exists, the installer stops without changing it.
    - Set up a Python virtual environment.
    - Install all required dependencies.
    - Create a desktop shortcut named "RegressionLab".
@@ -88,14 +88,14 @@ This is the fastest and easiest way to install RegressionLab. The installation s
    ```
 
 4. Wait for the installation to complete. The script will:
-   - **Check Git**: If Git is not installed, on Linux it will offer to install it automatically (apt, dnf, yum, zypper, or pacman depending on your distribution).
-   - **Clone the repository** into a `regressionlab` folder in the current directory. If this folder already exists, you will be asked whether to remove it and clone again, or to run `setup.sh` in the existing directory.
+   - **Check Git**: Git must already be installed.
+   - **Clone the repository** into a `regressionlab` folder in the current directory. If this folder already exists, the installer stops without changing it. For an existing checkout, review it and run `./setup.sh` there; for a new installation, choose another parent directory.
    - **Run `setup.sh`** inside the cloned repository. The setup script will:
-     - Check Python 3.12+; on Linux it can offer to install Python 3.12 automatically if missing.
-     - Check Tkinter; on Linux it can install the system package (`python3.12-tk`, `python3-tkinter`, etc.) if needed.
-     - Create a virtual environment in `.venv`.
-     - Install dependencies from `requirements.txt`.
-     - Create `.env` from `.env.example`.
+     - Select an installed Python 3.12+ (preferring 3.14 when creating a new environment); never change the system interpreter.
+     - Check Tkinter and explain if the matching system package is needed for desktop use; no automatic OS package installation.
+     - Create a virtual environment in `.venv` or reuse a verified existing one.
+     - Install dependencies from `requirements.txt` inside `.venv`.
+     - Create `.env` from `.env.example` only if it does not exist.
      - Create a desktop shortcut (`RegressionLab.desktop`) on Desktop, Escritorio, or your home directory.
 
 5. Launch RegressionLab:
@@ -133,10 +133,10 @@ chmod +x setup.sh
 ```
 
 This will:
-- Check Python 3.12+ (on Linux, optionally install it if missing).
-- Check Tkinter (on Linux, optionally install the system package if missing).
-- Create a virtual environment in `.venv`.
-- Install all dependencies.
+- Check an installed Python 3.12+; prefer 3.14 for a new environment (on Windows via `py -3.14` if available). On Linux/macOS, set `REGRESSIONLAB_PYTHON` to select an installed executable.
+- Check Tkinter for the desktop interface. Install any missing system prerequisites yourself.
+- Create a virtual environment in `.venv` or reuse a verified existing environment. Preserve and rename an incompatible existing environment before creating a fresh one.
+- Install all dependencies within that environment.
 - Create a desktop shortcut.
 - Copy `.env.example` to `.env`.
 

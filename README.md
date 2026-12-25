@@ -96,7 +96,7 @@ python -m pip install -r requirements.txt
 cp .env.example .env
 ```
 
-Use the executable for your installed supported Python version if 3.14 is unavailable. For an existing environment, preserve your data and preferences and create a separate environment for the new interpreter before replacing the old one. The setup scripts also create or reuse `.venv` and install the requirements. Review `setup.bat` or `setup.sh` before running them, since they may install system software. The `install.bat` and `install.sh` scripts clone the project and run setup.
+Use the executable for your installed supported Python version if 3.14 is unavailable. For an existing environment, preserve your data and preferences and create a separate environment for the new interpreter before replacing the old one. The setup scripts also create or reuse `.venv` and install the requirements. On Linux/macOS, `./setup.sh` prefers an installed Python 3.14 for a fresh environment and never changes the system Python or installs OS packages; use `REGRESSIONLAB_PYTHON=/path/to/python ./setup.sh` to select an installed interpreter for a new environment. On Windows, `setup.bat` prefers Python 3.14 through the installed Python launcher for a new environment. The `install.bat` and `install.sh` scripts require Git, clone into a new directory, run setup, and refuse to overwrite an existing installation.
 
 ### Desktop application
 

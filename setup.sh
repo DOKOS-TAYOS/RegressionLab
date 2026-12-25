@@ -11,172 +11,94 @@ set -e  # Exit on error
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
 
-# Detect Linux and package manager (for optional auto-install of dependencies)
-is_linux_with_pkg_manager() {
-    [ "$(uname -s)" = "Linux" ] || return 1
-    command -v apt-get &> /dev/null || command -v dnf &> /dev/null || \
-    command -v yum &> /dev/null || command -v zypper &> /dev/null || \
-    command -v pacman &> /dev/null
-}
-
-install_tkinter_linux() {
-    if command -v apt-get &> /dev/null; then
-        PYTHON_VER="$(python3 -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")' 2>/dev/null)" || PYTHON_VER="3.12"
-        sudo apt-get install -y "python${PYTHON_VER}-tk" 2>/dev/null || sudo apt-get install -y python3-tk
-    elif command -v dnf &> /dev/null; then
-        sudo dnf install -y python3-tkinter 2>/dev/null || sudo dnf install -y python3.12-tkinter
-    elif command -v yum &> /dev/null; then
-        sudo yum install -y python3-tkinter 2>/dev/null || sudo yum install -y python3.12-tkinter
-    elif command -v zypper &> /dev/null; then
-        sudo zypper install -y python312-tk 2>/dev/null || sudo zypper install -y python3-tk
-    elif command -v pacman &> /dev/null; then
-        sudo pacman -S --noconfirm tk
-    else
-        return 1
-    fi
-}
-
-install_python312_linux() {
-    if command -v apt-get &> /dev/null; then
-        # Debian/Ubuntu: use deadsnakes PPA for Python 3.12
-        sudo apt-get update
-        if ! apt-cache show python3.12 &> /dev/null; then
-            sudo add-apt-repository -y ppa:deadsnakes/ppa
-            sudo apt-get update
-        fi
-        sudo apt-get install -y python3.12 python3.12-venv python3.12-pip python3.12-tk
-        sudo update-alternatives --install /usr/bin/python3 python3 /usr/bin/python3.12 2
-        sudo update-alternatives --set python3 /usr/bin/python3.12
-    elif command -v dnf &> /dev/null; then
-        sudo dnf install -y python3.12 python3.12-pip python3.12-tkinter
-        if command -v python3.12 &> /dev/null; then
-            sudo alternatives --set python3 /usr/bin/python3.12 2>/dev/null || true
-        fi
-    elif command -v yum &> /dev/null; then
-        sudo yum install -y python3.12 python3.12-pip python3.12-tkinter 2>/dev/null || \
-        { echo "Python 3.12 may not be in default repos. Try: sudo yum install python3.12"; return 1; }
-        if command -v python3.12 &> /dev/null; then
-            sudo alternatives --set python3 /usr/bin/python3.12 2>/dev/null || true
-        fi
-    elif command -v zypper &> /dev/null; then
-        sudo zypper install -y python312 python312-pip python312-venv python312-tk 2>/dev/null || \
-        sudo zypper install -y python3.12 python3.12-pip 2>/dev/null || return 1
-        if command -v python3.12 &> /dev/null; then
-            sudo update-alternatives --set python3 /usr/bin/python3.12 2>/dev/null || true
-        fi
-    elif command -v pacman &> /dev/null; then
-        sudo pacman -S --noconfirm python python-pip tk
-        # Arch uses 'python' for latest (3.12+); ensure python3 exists
-        if ! command -v python3 &> /dev/null && command -v python &> /dev/null; then
-            sudo ln -sf "$(command -v python)" /usr/local/bin/python3 2>/dev/null || true
-        fi
-    else
-        return 1
-    fi
-}
-
 echo ""
 echo "===================================="
 echo "   RegressionLab Setup (Unix/Mac)"
 echo "===================================="
 echo ""
 
-# Check if Python is installed
-if ! command -v python3 &> /dev/null; then
-    # On Arch, python3 might be symlinked as 'python'
-    if command -v python &> /dev/null && python --version 2>&1 | grep -q "Python 3"; then
-        # Create alias/symlink expectation: many scripts use python3
-        if ! command -v python3 &> /dev/null; then
-            echo "Python 3 is installed as 'python' but not as 'python3'."
-            echo "On some systems (e.g. Arch) you may need: sudo ln -s $(which python) /usr/local/bin/python3"
-            echo "Or install python3 package: sudo pacman -S python"
-            exit 1
-        fi
-    fi
-fi
+# Never change the system Python, install OS packages, or replace an existing venv.
+VENV_PYTHON="$SCRIPT_DIR/.venv/bin/python"
 
-if ! command -v python3 &> /dev/null; then
-    echo "Python 3 is not installed."
-    if is_linux_with_pkg_manager; then
-        read -p "Do you want to install Python 3.12 now? (y/N): " INSTALL_PYTHON
-        if [[ "$INSTALL_PYTHON" =~ ^[Yy]$ ]]; then
-            echo "Installing Python 3.12..."
-            if install_python312_linux; then
-                echo "Python 3.12 installed successfully."
-                # On Arch, 'python' is the command; ensure python3 exists
-                if ! command -v python3 &> /dev/null && command -v python &> /dev/null; then
-                    echo "Note: On this system Python 3 is run as 'python'. Creating python3 symlink if possible..."
-                    if [ -x "$(command -v python)" ]; then
-                        sudo ln -sf "$(command -v python)" /usr/local/bin/python3 2>/dev/null || true
-                    fi
-                fi
-            else
-                echo "ERROR: Failed to install Python 3.12 automatically."
-                echo "Please install Python 3.12 manually."
-                exit 1
-            fi
-        else
-            echo "Please install Python 3.12 and run this script again."
-            exit 1
-        fi
-    else
-        echo "ERROR: Python 3 is not installed"
-        echo "Please install Python 3.12"
+is_supported_python() {
+    "$1" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 12) else 1)' >/dev/null 2>&1
+}
+
+is_virtual_environment() {
+    "$1" -c 'import pathlib, sys; raise SystemExit(0 if sys.prefix != sys.base_prefix and pathlib.Path(sys.prefix).resolve() == pathlib.Path(sys.argv[1]).resolve() else 1)' "$SCRIPT_DIR/.venv" >/dev/null 2>&1
+}
+
+echo "[1/8] Selecting Python..."
+if [ -L .venv ]; then
+    echo "ERROR: .venv is a symbolic link. Choose or create a project-local virtual environment manually."
+    exit 1
+fi
+if [ -e .venv ]; then
+    if [ ! -x "$VENV_PYTHON" ] || ! is_supported_python "$VENV_PYTHON" || ! is_virtual_environment "$VENV_PYTHON"; then
+        echo "ERROR: Existing .venv is not a usable Python 3.12+ virtual environment."
+        echo "Keep or rename it before creating a new environment; it has not been changed."
         exit 1
     fi
-fi
-
-echo "[1/8] Checking Python version..."
-python3 --version
-
-# Check Python version is 3.12 or higher
-python3 -c "import sys; exit(0 if sys.version_info >= (3, 12) else 1)" || {
-    echo "ERROR: Python 3.12 or higher is required"
-    exit 1
-}
-echo "      Python version OK"
-
-echo ""
-echo "[2/8] Ensuring tkinter is available (required for GUI)..."
-if ! python3 -c "import tkinter" 2>/dev/null; then
-    if is_linux_with_pkg_manager; then
-        echo "      Tkinter not found. Installing system package..."
-        if install_tkinter_linux; then
-            echo "      Tkinter installed successfully"
-        else
-            echo "      WARNING: Could not install tkinter automatically."
-            echo "      On Ubuntu/Debian: sudo apt-get install python3.12-tk"
-            echo "      On Fedora: sudo dnf install python3-tkinter"
-            echo "      On Arch: sudo pacman -S tk"
+    PYTHON="$VENV_PYTHON"
+    echo "      Reusing the existing .venv."
+else
+    PYTHON="${REGRESSIONLAB_PYTHON:-}"
+    if [ -n "$PYTHON" ]; then
+        if ! command -v "$PYTHON" >/dev/null 2>&1 || ! is_supported_python "$PYTHON"; then
+            echo "ERROR: REGRESSIONLAB_PYTHON must name an installed Python 3.12+ executable."
+            exit 1
         fi
     else
-        echo "      WARNING: Tkinter not found. The GUI requires it."
-        echo "      Please install the tkinter package for your Python version."
+        for candidate in python3.14 python3 python3.15 python3.13 python3.12 python; do
+            if command -v "$candidate" >/dev/null 2>&1 && is_supported_python "$candidate"; then
+                PYTHON="$candidate"
+                break
+            fi
+        done
+        if [ -z "$PYTHON" ]; then
+            echo "ERROR: Install Python 3.12 or newer (3.14 recommended), including venv support."
+            echo "Install it using your system's supported method, then rerun this script."
+            exit 1
+        fi
+    fi
+fi
+"$PYTHON" --version
+
+echo ""
+echo "[2/8] Checking tkinter (required for the desktop GUI)..."
+if ! "$PYTHON" -c 'import tkinter' >/dev/null 2>&1; then
+    echo "      WARNING: Tkinter is unavailable for this interpreter."
+    echo "      Install the matching Tkinter package yourself before launching the desktop GUI."
+else
+    echo "      Tkinter available"
+fi
+
+echo ""
+echo "[3/8] Creating virtual environment if needed..."
+if [ ! -e .venv ] && [ ! -L .venv ]; then
+    if ! "$PYTHON" -m venv .venv; then
+        echo "ERROR: Virtual environment creation failed. Check this Python's venv/ensurepip support."
+        exit 1
     fi
 else
-    echo "      Tkinter already available"
+    echo "      Existing virtual environment preserved"
 fi
 
 echo ""
-echo "[3/8] Creating virtual environment..."
-if [ -d ".venv" ]; then
-    echo "      Virtual environment already exists, skipping creation"
-else
-    python3 -m venv .venv
-    echo "      Virtual environment created"
+echo "[4/8] Verifying the isolated virtual environment..."
+if [ -L .venv ] || [ ! -x "$VENV_PYTHON" ] || ! is_supported_python "$VENV_PYTHON" || ! is_virtual_environment "$VENV_PYTHON"; then
+    echo "ERROR: .venv does not contain a usable Python 3.12+ virtual environment."
+    exit 1
 fi
 
 echo ""
-echo "[4/8] Activating virtual environment..."
-source .venv/bin/activate
+echo "[5/8] Upgrading pip inside .venv..."
+"$VENV_PYTHON" -m pip install --upgrade pip
 
 echo ""
-echo "[5/8] Upgrading pip..."
-python -m pip install --upgrade pip
-
-echo ""
-echo "[6/8] Installing dependencies..."
-pip install -r requirements.txt
+echo "[6/8] Installing dependencies inside .venv..."
+"$VENV_PYTHON" -m pip install -r requirements.txt
+"$VENV_PYTHON" -m pip check
 
 echo ""
 echo "[7/8] Setting up environment file..."
@@ -222,7 +144,7 @@ Version=$APP_VER
 Type=Application
 Name=RegressionLab
 Comment=RegressionLab - Quick Launch
-Exec=$SCRIPT_DIR/bin/run.sh
+Exec="$SCRIPT_DIR/bin/run.sh"
 Path=$SCRIPT_DIR
 Icon=$ICON_PATH
 Terminal=true
@@ -245,7 +167,7 @@ echo "===================================="
 echo ""
 echo "To run RegressionLab:"
 echo "  1. Activate the virtual environment: source .venv/bin/activate"
-echo "  2. Run the program: python main_program.py"
+echo "  2. Run the program: ./bin/run.sh --dev"
 echo ""
 echo "Or simply use: ./bin/run.sh"
 echo "Or double-click the desktop shortcut: RegressionLab.desktop"

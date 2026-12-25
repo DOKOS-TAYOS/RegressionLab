@@ -7,69 +7,17 @@
 
 set -e  # Exit on error
 
-# Detect Linux and package manager (for optional auto-install of dependencies)
-is_linux_with_pkg_manager() {
-    [ "$(uname -s)" = "Linux" ] || return 1
-    command -v apt-get &> /dev/null || command -v dnf &> /dev/null || \
-    command -v yum &> /dev/null || command -v zypper &> /dev/null || \
-    command -v pacman &> /dev/null
-}
-
-install_git_linux() {
-    if command -v apt-get &> /dev/null; then
-        sudo apt-get update && sudo apt-get install -y git
-    elif command -v dnf &> /dev/null; then
-        sudo dnf install -y git
-    elif command -v yum &> /dev/null; then
-        sudo yum install -y git
-    elif command -v zypper &> /dev/null; then
-        sudo zypper install -y git
-    elif command -v pacman &> /dev/null; then
-        sudo pacman -S --noconfirm git
-    else
-        return 1
-    fi
-}
-
 echo ""
 echo "===================================="
 echo "   RegressionLab Installation"
 echo "===================================="
 echo ""
 
-# Check if Git is installed
-if ! command -v git &> /dev/null; then
-    echo "Git is not installed."
-    if is_linux_with_pkg_manager; then
-        read -p "Do you want to install Git now? (y/n): " INSTALL_GIT
-        if [[ "$INSTALL_GIT" =~ ^[Yy]$ ]]; then
-            echo "Installing Git..."
-            if install_git_linux; then
-                echo "Git installed successfully."
-            else
-                echo "ERROR: Failed to install Git automatically."
-                echo "Please install Git manually:"
-                echo "  - Ubuntu/Debian: sudo apt-get install git"
-                echo "  - Fedora/RHEL: sudo dnf install git"
-                echo "  - openSUSE: sudo zypper install git"
-                echo "  - Arch: sudo pacman -S git"
-                exit 1
-            fi
-        else
-            echo "Please install Git and run this script again:"
-            echo "  - Ubuntu/Debian: sudo apt-get install git"
-            echo "  - macOS: git is included with Xcode Command Line Tools"
-            echo "  - Or download from: https://git-scm.com/downloads"
-            exit 1
-        fi
-    else
-        echo "ERROR: Git is not installed"
-        echo "Please install Git:"
-        echo "  - Ubuntu/Debian: sudo apt-get install git"
-        echo "  - macOS: git is included with Xcode Command Line Tools"
-        echo "  - Or download from: https://git-scm.com/downloads"
-        exit 1
-    fi
+# System software is a prerequisite; never install it on the user's behalf.
+if ! command -v git >/dev/null 2>&1; then
+    echo "ERROR: Git is not installed. Install it from https://git-scm.com/downloads"
+    echo "Then run this script again."
+    exit 1
 fi
 
 echo "[1/3] Git found:"
@@ -79,20 +27,12 @@ git --version
 REPO_URL="https://github.com/DOKOS-TAYOS/RegressionLab.git"
 REPO_NAME="regressionlab"
 
-# Check if directory already exists
-if [ -d "$REPO_NAME" ]; then
-    echo ""
-    echo "WARNING: Directory '$REPO_NAME' already exists"
-    read -p "Do you want to remove it and clone again? (y/N): " OVERWRITE
-    if [[ "$OVERWRITE" =~ ^[Yy]$ ]]; then
-        echo "      Removing existing directory..."
-        rm -rf "$REPO_NAME"
-    else
-        echo "      Using existing directory..."
-        cd "$REPO_NAME"
-        ./setup.sh
-        exit 0
-    fi
+# Never delete or execute code from a pre-existing, unverified directory.
+if [ -e "$REPO_NAME" ] || [ -L "$REPO_NAME" ]; then
+    echo "ERROR: '$REPO_NAME' already exists and has not been changed."
+    echo "For an existing RegressionLab checkout, review it and run ./setup.sh there."
+    echo "For a new installation, run this script in another directory."
+    exit 1
 fi
 
 echo ""
