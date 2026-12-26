@@ -8,16 +8,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-26
+
 ### Security
 
 - Align the source build and development tool minimums with the reviewed Store adapter minimums; preserve runtime dependencies and Python support.
+- Add defusedxml to protect OpenPyXL XML parsing and provide automated dependency auditing and a best-effort security maintenance policy.
+- Keep web uploads and derived figures scoped to the session; use temporary upload storage and in-memory plot data instead of retaining persistent preview files. Document the distinction between local use and hosted service data handling.
 
 ### Added
 
 - Opt-in in-memory generation for fitted, residual and 3D plots, plus reusable explicit figure export helpers. Existing automatic plot saving and Streamlit remain unchanged.
 
+### Changed
+
+- Prefer Python 3.14 when creating a source environment, retain support for Python 3.12+, and validate selected Linux and Windows runtimes in CI.
+- Make installers non-destructive: refuse existing clone destinations, reuse verified environments and preserve existing configuration without installing system packages automatically.
+- Clarify source and bundled binary license scope and retain separate desktop and Streamlit distribution paths.
+
 ### Fixed
 
+- Clear obsolete web fitting results when the upload content or operation changes, including same-name replacements; preserve intentional loop history for unchanged primary uploads.
 - Release file handlers when desktop logging is reconfigured and close image files after loading.
 
 ## [1.1.4] - 2026-08-24
@@ -254,6 +265,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Initial 0.8.x release. See repository history and documentation for features and changes prior to 0.8.1.
 
+[Unreleased]: https://github.com/DOKOS-TAYOS/RegressionLab/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/DOKOS-TAYOS/RegressionLab/compare/v1.1.4...v1.2.0
 [1.1.3]: https://github.com/DOKOS-TAYOS/RegressionLab/compare/v1.1.2...v1.1.3
 [1.1.4]: https://github.com/DOKOS-TAYOS/RegressionLab/compare/v1.1.3...v1.1.4
 [1.1.2]: https://github.com/DOKOS-TAYOS/RegressionLab/compare/v1.1.1...v1.1.2
