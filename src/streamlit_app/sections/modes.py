@@ -1,6 +1,6 @@
 """Operation modes: normal, multiple datasets, checker, total fitting, view data."""
 
-from typing import List
+from typing import Any, List, Sequence
 
 import streamlit as st
 
@@ -23,8 +23,31 @@ from streamlit_app.sections.fitting import (
 from streamlit_app.sections.results import show_results
 
 
+def _clear_fitting_results() -> None:
+    """Discard derived results and the equation retained by normal loop mode."""
+    st.session_state["results"] = []
+    for key in (
+        "normal_fit_equation",
+        "normal_fit_custom_formula",
+        "normal_fit_parameter_names",
+    ):
+        st.session_state.pop(key, None)
+
+
+def _sync_fitting_uploads(mode: str, uploads: Sequence[Any]) -> None:
+    """Keep results only while their original mode and primary uploads are unchanged."""
+    context = (
+        mode,
+        tuple((upload.name, uploaded_file_identity(upload)) for upload in uploads),
+    )
+    if st.session_state.get("fitting_upload_context") != context:
+        _clear_fitting_results()
+        st.session_state["fitting_upload_context"] = context
+
+
 def mode_view_data(_equation_types: List[str]) -> None:
     """Handle view-data mode: load file and show data without fitting (like Tkinter 'Mirar datos')."""
+    _sync_fitting_uploads("view_data", ())
     st.subheader(t("menu.view_data"))
     st.caption(t("workflow.view_data_hint"))
 
@@ -61,6 +84,9 @@ def mode_normal_fitting(equation_types: List[str]) -> None:
         type=list(DATA_FILE_TYPES),
         key="single_file",
     )
+    _sync_fitting_uploads(
+        "normal", (uploaded_file,) if uploaded_file is not None else ()
+    )
 
     if uploaded_file is not None:
         data = load_uploaded_file(uploaded_file)
@@ -84,6 +110,7 @@ def mode_normal_fitting(equation_types: List[str]) -> None:
                     key="fit_btn",
                     width="stretch",
                 ):
+                    _clear_fitting_results()
                     with st.spinner(t("workflow.normal_fitting_title")):
                         result = perform_fit(
                             data,
@@ -164,6 +191,7 @@ def mode_multiple_datasets(equation_types: List[str]) -> None:
         accept_multiple_files=True,
         key="multiple_files",
     )
+    _sync_fitting_uploads("multiple", uploaded_files or ())
 
     if uploaded_files:
         st.info(f"📁 {len(uploaded_files)} uploaded files.")
@@ -200,6 +228,7 @@ def mode_multiple_datasets(equation_types: List[str]) -> None:
                     key="fit_multiple_btn",
                     width="stretch",
                 ):
+                    _clear_fitting_results()
                     results = []
 
                     for idx, uploaded_file in enumerate(uploaded_files):
@@ -248,6 +277,9 @@ def mode_checker_fitting(equation_types: List[str]) -> None:
         type=list(DATA_FILE_TYPES),
         key="checker_file",
     )
+    _sync_fitting_uploads(
+        "checker", (uploaded_file,) if uploaded_file is not None else ()
+    )
 
     if uploaded_file is not None:
         data = load_uploaded_file(uploaded_file)
@@ -284,6 +316,7 @@ def mode_checker_fitting(equation_types: List[str]) -> None:
                     key="checker_fit_btn",
                     width="stretch",
                 ):
+                    _clear_fitting_results()
                     results = []
                     progress_bar = st.progress(0)
 
@@ -321,6 +354,9 @@ def mode_total_fitting(equation_types: List[str]) -> None:
         type=list(DATA_FILE_TYPES),
         key="total_file",
     )
+    _sync_fitting_uploads(
+        "total", (uploaded_file,) if uploaded_file is not None else ()
+    )
 
     if uploaded_file is not None:
         data = load_uploaded_file(uploaded_file)
@@ -343,6 +379,7 @@ def mode_total_fitting(equation_types: List[str]) -> None:
                     key="total_fit_btn",
                     width="stretch",
                 ):
+                    _clear_fitting_results()
                     results = []
                     progress_bar = st.progress(0)
 

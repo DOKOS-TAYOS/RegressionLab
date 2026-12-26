@@ -93,6 +93,56 @@ def test_same_name_new_content_has_new_identity(monkeypatch):
     assert data.st.session_state == {"untouched": 1}
 
 
+@pytest.mark.parametrize("mode", ["normal", "multiple", "checker", "total"])
+def test_fitting_results_follow_primary_uploads(
+    mode: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    first = upload("data.csv", b"x,y\n1,2\n")
+    second = upload("data.csv", b"x,y\n1,3\n")
+    state = {"untouched": 1}
+    monkeypatch.setattr(modes.st, "session_state", state)
+
+    modes._sync_fitting_uploads(mode, (first,))
+    previous_results = [{"equation": "previous"}]
+    state["results"] = previous_results
+    state["normal_fit_equation"] = "linear"
+    state["normal_fit_custom_formula"] = "a*x"
+    state["normal_fit_parameter_names"] = ("a",)
+
+    # A rerun of the same primary upload retains intentional loop history.
+    modes._sync_fitting_uploads(mode, (upload("data.csv", first.getvalue()),))
+    assert state["results"] is previous_results
+    assert state["normal_fit_equation"] == "linear"
+
+    modes._sync_fitting_uploads(mode, (second,))
+    assert state["results"] == []
+    assert "normal_fit_equation" not in state
+    assert "normal_fit_custom_formula" not in state
+    assert "normal_fit_parameter_names" not in state
+    assert state["untouched"] == 1
+
+    state["results"] = previous_results
+    modes._sync_fitting_uploads(mode, ())
+    assert state["results"] == []
+
+
+def test_fitting_results_follow_order_and_mode(monkeypatch: pytest.MonkeyPatch) -> None:
+    first = upload("a.csv", b"first")
+    second = upload("b.csv", b"second")
+    state = {}
+    monkeypatch.setattr(modes.st, "session_state", state)
+    modes._sync_fitting_uploads("multiple", (first, second))
+    state["results"] = [{"equation": "old"}]
+    modes._sync_fitting_uploads("multiple", (second, first))
+    assert state["results"] == []
+    state["results"] = [{"equation": "old"}]
+    modes._sync_fitting_uploads("checker", (second, first))
+    assert state["results"] == []
+    state["results"] = [{"equation": "old"}]
+    modes._sync_fitting_uploads("view_data", ())
+    assert state["results"] == []
+
+
 def test_removing_upload_clears_previous_view_data(monkeypatch):
     state = {"view_data_df": "old", "view_data_file_id": "old", "other": 1}
     monkeypatch.setattr(modes.st, "session_state", state)
@@ -100,7 +150,11 @@ def test_removing_upload_clears_previous_view_data(monkeypatch):
     monkeypatch.setattr(modes.st, "subheader", Mock())
     monkeypatch.setattr(modes.st, "caption", Mock())
     modes.mode_view_data([])
-    assert state == {"other": 1}
+    assert state == {
+        "other": 1,
+        "results": [],
+        "fitting_upload_context": ("view_data", ()),
+    }
 
 
 @pytest.mark.parametrize(
