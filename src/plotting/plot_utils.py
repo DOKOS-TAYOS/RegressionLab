@@ -12,6 +12,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 # Third-party packages
 import matplotlib.pyplot as plt
+from matplotlib.figure import Figure
 import numpy as np
 import pandas as pd
 
@@ -291,7 +292,8 @@ def create_plot(
     font_config: Optional[Dict[str, Any]] = None,
     output_path: Optional[Union[str, Path]] = None,
     fit_info: Optional[Dict[str, Any]] = None,
-) -> str:
+    in_memory: bool = False,
+) -> Union[str, Figure]:
     """
     Create and save a plot with experimental data and fitted curve.
 
@@ -307,11 +309,12 @@ def create_plot(
         plot_config: Optional plot configuration dict. Defaults to PLOT_CONFIG.
         font_config: Optional font configuration dict. Defaults to FONT_CONFIG.
         output_path: Optional full path to save the plot. If None, uses get_output_path(fit_name).
+        in_memory: Return a figure without creating any plot files.
         fit_info: Optional dict with 'fit_func' and 'params' to evaluate the curve at linspace
             points for a smooth plot. If None, uses x and y_fitted directly.
 
     Returns:
-        Path to the saved plot file (as string).
+        Path to the saved plot file, or a Figure in memory mode.
 
     Raises:
         OSError: If the plot file cannot be written.
@@ -320,7 +323,9 @@ def create_plot(
     logger.info(f"Creating plot: {fit_name}")
     logger.debug(f"Data points: {len(x)}, x_label: {x_name}, y_label: {y_name}")
 
-    if output_path is not None:
+    if in_memory:
+        save_path = ""
+    elif output_path is not None:
         output_path = Path(output_path)
         output_path.parent.mkdir(parents=True, exist_ok=True)
         save_path = str(output_path)
@@ -428,6 +433,9 @@ def create_plot(
             axis_font=fonta,
         )
 
+        if in_memory:
+            plt.close(fig)
+            return fig
         logger.debug("Saving plot to: %s", save_path)
         return _save_figure(fig, save_path, plot_config, log_saved=True)
 
@@ -447,7 +455,8 @@ def create_residual_plot(
     plot_config: Optional[Dict[str, Any]] = None,
     font_config: Optional[Dict[str, Any]] = None,
     output_path: Optional[Union[str, Path]] = None,
-) -> str:
+    in_memory: bool = False,
+) -> Union[str, Figure]:
     """
     Create a residual plot for multidimensional fitting.
 
@@ -460,11 +469,14 @@ def create_residual_plot(
         plot_config: Optional plot configuration dict. Defaults to PLOT_CONFIG.
         font_config: Optional font configuration dict. Defaults to FONT_CONFIG.
         output_path: Optional full path to save the plot. If None, uses get_output_path(fit_name).
+        in_memory: Return a figure without creating any plot files.
 
     Returns:
-        Path to the saved plot file (as string).
+        Path to the saved plot file, or a Figure in memory mode.
     """
-    if output_path is not None:
+    if in_memory:
+        save_path = ""
+    elif output_path is not None:
         output_path = Path(output_path)
         output_path.parent.mkdir(parents=True, exist_ok=True)
         save_path = str(output_path)
@@ -506,6 +518,9 @@ def create_residual_plot(
         ax.tick_params(axis="both", which="major", labelsize=font_config["tick_size"])
         plt.tight_layout()
 
+        if in_memory:
+            plt.close(fig)
+            return fig
         return _save_figure(fig, save_path, plot_config, log_saved=True)
 
     except Exception as e:
@@ -531,7 +546,8 @@ def create_3d_plot(
     output_path: Optional[Union[str, Path]] = None,
     interactive: bool = False,
     fit_info: Optional[Dict[str, Any]] = None,
-) -> Union[str, Tuple[str, Any]]:
+    in_memory: bool = False,
+) -> Union[str, Tuple[str, Any], Figure]:
     """
     Create a 3D plot for fitting with two independent variables.
 
@@ -549,6 +565,7 @@ def create_3d_plot(
         plot_config: Optional plot configuration dict. Defaults to PLOT_CONFIG.
         font_config: Optional font configuration dict. Defaults to FONT_CONFIG.
         output_path: Optional full path to save the plot. If None, uses get_output_path(fit_name).
+        in_memory: Return a figure without creating any plot files.
         interactive: If True, return (save_path, figure) for embedding in a window (rotatable with mouse).
         fit_info: Optional dict with 'fit_func' and 'params' to evaluate the surface on a linspace
             grid for a smooth plot. If None, interpolates z_fitted onto the grid.
@@ -556,8 +573,11 @@ def create_3d_plot(
     Returns:
         If interactive=False: path to the saved plot file (str).
         If interactive=True: tuple (save_path, figure) for embedding.
+        In memory mode the path is empty, or only the figure is returned.
     """
-    if output_path is not None:
+    if in_memory:
+        save_path = ""
+    elif output_path is not None:
         output_path = Path(output_path)
         output_path.parent.mkdir(parents=True, exist_ok=True)
         save_path = str(output_path)
@@ -686,6 +706,9 @@ def create_3d_plot(
         ax.legend()
 
         plt.tight_layout()
+        if in_memory:
+            plt.close(fig)
+            return ("", fig) if interactive else fig
         if interactive:
             logger.info(
                 "3D plot prepared: %s (interactive, will save on close)", save_path

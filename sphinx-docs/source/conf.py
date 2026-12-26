@@ -587,8 +587,8 @@ try:
 except ImportError:
     pass  # dotenv not required for documentation build
 
-release = "1.1.4"
-version = "1.1.4"
+release = "1.2.0"
+version = "1.2.0"
 
 # -- General configuration ---------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#general-configuration

@@ -103,6 +103,6 @@ If you need assistance:
 
 ---
 
-**Version**: 1.1.4
+**Version**: 1.2.0
 **Author**: Alejandro Mata Ali  
 **License**: MIT

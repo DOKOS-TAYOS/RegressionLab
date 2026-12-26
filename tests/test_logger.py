@@ -171,6 +171,22 @@ class TestSetupLogging:
         assert Path(temp_log_file).exists()
 
 
+def test_reconfiguring_logging_closes_previous_file_handler(tmp_path: Path) -> None:
+    root = logging.getLogger()
+    setup_logging(log_file=str(tmp_path / "first.log"), console=False)
+    previous = next(h for h in root.handlers if isinstance(h, logging.FileHandler))
+    try:
+        setup_logging(log_file=str(tmp_path / "second.log"), console=False)
+        assert previous.stream is None
+        assert previous not in root.handlers
+    finally:
+        previous.close()
+        for handler in list(root.handlers):
+            if isinstance(handler, logging.FileHandler):
+                root.removeHandler(handler)
+                handler.close()
+
+
 class TestGetLogger:
     """Tests for get_logger function."""
 

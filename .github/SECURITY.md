@@ -2,7 +2,7 @@
 
 ## Supported Versions
 
-Security fixes are handled on the default branch and released with the next RegressionLab version.
+Security maintenance targets the latest stable source release, with fixes prepared on the default branch for a subsequent release. It is best-effort, without a promised fixed patch deadline. Reports are triaged according to severity, applicability and actual impact; applicable legal or contractual duties are assessed separately. The Microsoft Store desktop edition has its own distribution and security maintenance policy in the [Microsoft Store hub](https://github.com/DOKOS-TAYOS/Microsoft-Store/security).
 
 ## Reporting a Vulnerability
 

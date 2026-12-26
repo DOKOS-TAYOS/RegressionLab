@@ -61,8 +61,6 @@ def initialize_session_state() -> None:
         st.session_state.language = get_env_from_schema("LANGUAGE")
     if "results" not in st.session_state:
         st.session_state.results = []
-    if "plot_counter" not in st.session_state:
-        st.session_state.plot_counter = 0
 
 
 def cycle_language() -> None:

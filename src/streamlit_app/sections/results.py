@@ -1,6 +1,6 @@
 """Results display for the Streamlit app."""
 
-from pathlib import Path
+import re
 from typing import Any, Dict, List, Tuple
 
 import streamlit as st
@@ -48,11 +48,10 @@ def _split_parameters_text(text: str) -> Tuple[List[str], List[str]]:
     return stats_lines, param_lines
 
 
-def _get_plot_display_path(result: Dict[str, Any]) -> Tuple[str, str]:
-    """Return (path_for_display, path_for_download) for a result's plot."""
-    plot_path = result["plot_path"]
-    display_path = result.get("plot_path_display") or plot_path
-    return display_path, plot_path
+def _download_filename(title: str, extension: str) -> str:
+    """Use a portable download name without interpreting the title as a path."""
+    stem = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", title).strip(" .")[:120]
+    return f"{stem or 'fit'}{extension}"
 
 
 def show_results(results: List[Dict[str, Any]]) -> None:
@@ -91,25 +90,19 @@ def show_results(results: List[Dict[str, Any]]) -> None:
                     for line in stats_lines:
                         st.text(line)
 
-            plot_path = Path(result["plot_path"])
-            if plot_path.exists():
-                display_path, download_path = _get_plot_display_path(result)
-                plot_ext = plot_path.suffix.lower() or ".png"
-                mime = _PLOT_MIME_BY_EXT.get(plot_ext, "image/png")
-                download_name = f"{result['plot_name']}{plot_ext}"
-                display_path_p = Path(display_path)
-
-                if (
-                    display_path_p.exists()
-                    and display_path_p.suffix.lower() in _IMAGE_EXTENSIONS
-                ):
-                    st.image(display_path, width="stretch")
+            plot_bytes = result.get("plot_bytes")
+            if plot_bytes:
+                plot_ext = result["plot_ext"]
+                mime = _PLOT_MIME_BY_EXT.get(plot_ext, "application/octet-stream")
+                download_name = _download_filename(result["plot_name"], plot_ext)
+                if plot_ext in _IMAGE_EXTENSIONS:
+                    st.image(plot_bytes, width="stretch")
+                elif result.get("plot_preview"):
+                    st.image(result["plot_preview"], width="stretch")
                 elif plot_ext == ".pdf":
                     st.caption(t("dialog.plot_pdf_preview_caption"))
 
                 st.markdown("")  # spacing
-                with open(download_path, "rb") as f:
-                    plot_bytes = f.read()
                 st.download_button(
                     label=f"📥 {t('dialog.download')}",
                     data=plot_bytes,

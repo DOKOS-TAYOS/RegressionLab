@@ -3,8 +3,6 @@ Tests for config module.
 """
 
 import os
-import shutil
-import tempfile
 import pytest
 from pathlib import Path
 
@@ -102,17 +100,14 @@ class TestConfigPaths:
         assert os.path.exists(output_dir)
         assert os.path.isdir(output_dir)
 
-    def test_ensure_output_directory_custom(self) -> None:
-        """Test ensuring output directory with custom path."""
-        temp_dir = tempfile.mkdtemp()
-        try:
-            custom_dir = os.path.join(temp_dir, "test_output")
-            rel_path = os.path.relpath(custom_dir, get_project_root())
-            output_dir = ensure_output_directory(rel_path)
-            assert os.path.exists(output_dir)
-            assert os.path.isdir(output_dir)
-        finally:
-            shutil.rmtree(temp_dir, ignore_errors=True)
+    def test_ensure_output_directory_custom(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Test a relative output path with an isolated project root."""
+        monkeypatch.setattr("config.paths.get_project_root", lambda: tmp_path)
+        output_dir = ensure_output_directory("test_output")
+        assert Path(output_dir) == tmp_path / "test_output"
+        assert Path(output_dir).is_dir()
 
     def test_get_output_path(self) -> None:
         """Test getting output path for a fit."""

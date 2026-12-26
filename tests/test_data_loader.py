@@ -4,10 +4,13 @@ Tests for data_loader module.
 
 import csv
 import tempfile
+from io import BytesIO
 from pathlib import Path
 
 import pandas as pd
 import pytest
+from defusedxml.common import EntitiesForbidden
+from openpyxl.xml.functions import iterparse
 
 from loaders import get_variable_names, load_data
 from utils import DataLoadError, InvalidFileTypeError
@@ -66,6 +69,12 @@ class TestLoadData:
         df = load_data(excel_file, "xlsx")
         assert isinstance(df, pd.DataFrame)
         assert len(df) == 3
+
+    def test_excel_xml_parser_rejects_entity_declaration(self) -> None:
+        """The OpenPyXL parser rejects even a small internal XML entity."""
+        document = b'<!DOCTYPE root [<!ENTITY example "1">]><root>&example;</root>'
+        with pytest.raises(EntitiesForbidden):
+            list(iterparse(BytesIO(document)))
 
     def test_load_txt(self, txt_file: str) -> None:
         """Test loading TXT file."""

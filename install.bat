@@ -1,4 +1,5 @@
 @echo off
+setlocal
 REM ============================================================================
 REM RegressionLab - Installation Script for Windows
 REM ============================================================================
@@ -28,24 +29,18 @@ REM Set repository URL
 set "REPO_URL=https://github.com/DOKOS-TAYOS/RegressionLab.git"
 set "REPO_NAME=regressionlab"
 
-REM Check if directory already exists
+REM Never delete or execute code from a pre-existing, unverified directory.
 if exist "%REPO_NAME%" (
-    echo.
-    echo WARNING: Directory '%REPO_NAME%' already exists
-    set /p OVERWRITE="Do you want to remove it and clone again? (y/N): "
-    if /i "%OVERWRITE%"=="y" (
-        echo       Removing existing directory...
-        rmdir /s /q "%REPO_NAME%" 2>nul
-    ) else (
-        echo       Using existing directory...
-        cd "%REPO_NAME%"
-        goto :run_setup
-    )
+    echo ERROR: '%REPO_NAME%' already exists and has not been changed.
+    echo For an existing RegressionLab checkout, review it and run setup.bat there.
+    echo For a new installation, run this script in another directory.
+    pause
+    exit /b 1
 )
 
 echo.
 echo [2/3] Cloning repository...
-git clone "%REPO_URL%"
+git clone "%REPO_URL%" "%REPO_NAME%"
 if errorlevel 1 (
     echo ERROR: Failed to clone repository
     echo Please check your internet connection and try again
@@ -63,7 +58,6 @@ if errorlevel 1 (
     exit /b 1
 )
 
-:run_setup
 echo.
 echo [3/3] Running setup...
 echo.
