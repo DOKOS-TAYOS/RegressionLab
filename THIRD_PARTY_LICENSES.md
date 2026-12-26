@@ -1,11 +1,21 @@
 ### Third-Party Licenses for RegressionLab
 
-RegressionLab (`regressionlab`) is distributed under the **MIT** license (see `LICENSE` in the project root).
+The publisher-authored RegressionLab (`regressionlab`) source code is distributed under the **MIT** license (see `LICENSE` in the project root).
 
 This document lists the third-party libraries used and their licenses, to facilitate compliance with their terms when redistributing RegressionLab (as source code, installable package, binary, or installer).
 
 > Note: This list is based on the dependencies declared in `pyproject.toml` (and the matching
 > `requirements.txt` / `requirements-dev.txt`). If you add or remove dependencies, update this file.
+
+
+This source dependency list is not a complete binary inventory. Third-party
+components remain under their own licenses. For a redistributed executable or
+installer, identify actual transitive and native components (including bundled
+CPython, Tcl/Tk, fonts, image codecs, numerical libraries and compiler runtimes)
+and preserve their applicable license texts, notices, and any required source
+or other redistribution materials. See the [Microsoft Store distribution hub](https://github.com/DOKOS-TAYOS/Microsoft-Store)
+for Store-specific evidence and maintenance. Merely installing dependencies
+from their upstream packages is different from redistributing their bytes.
 
 ---
 
@@ -46,14 +56,14 @@ These libraries are used to generate documentation (`docs`, `sphinx-docs`, etc.)
 ### 3. Development and Tooling Dependencies
 
 These libraries are used only for development (tests, formatting, linting, hooks, etc.) and normally
-are not distributed in final binaries, although they may be present if you publish your source code.
+are not distributed in final binaries, but verify actual inclusion for each frozen distribution.
 
 | Library       | Version Range           | License Type  |
 |------------------|----------------------------|-------------------|
-| **pytest**       | `>=7.0,<10.0`              | MIT               |
+| **pytest**       | `>=9.0.3,<10.0`              | MIT               |
 | **pytest-cov**   | `>=4.0,<8.0`               | MIT               |
-| **black**        | `>=23.0,<27.0`             | MIT               |
-| **ruff**         | `>=0.1,<1.0`               | MIT               |
+| **black**        | `>=26.10.1,<27.0`             | MIT               |
+| **ruff**         | `>=0.15.22,<0.17`               | MIT               |
 | **mypy**         | `>=1.0,<3.0`               | MIT               |
 | **pre-commit**   | `>=3.0,<5.0`               | MIT               |
 
@@ -105,9 +115,9 @@ respective project repositories (e.g. <https://github.com/yaml/pyyaml> for PyYAM
 - **Apache License 2.0 (Streamlit)**  
   - Also allows commercial use, modification, integration, and redistribution.  
   - Adds an explicit patent grant and additional attribution requirements.  
-  - When redistributing RegressionLab, it is recommended to:
+  - When redistributing Streamlit with RegressionLab, retain the applicable Apache 2.0 obligations:
     - Include the full text of the Apache License 2.0 (for example, in an aggregated licenses file).  
-    - Include Streamlit's `NOTICE` file if required, without modifying its content.
+    - Preserve applicable NOTICE attributions when the upstream distribution contains a NOTICE.
 
 - **Recommended Best Practices for Your Distributions**  
   - Keep your `LICENSE` (MIT) file in all packages / installers.  
