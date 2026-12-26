@@ -8,6 +8,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- Align the source build and development tool minimums with the reviewed Store adapter minimums; preserve runtime dependencies and Python support.
+
+### Added
+
+- Opt-in in-memory generation for fitted, residual and 3D plots, plus reusable explicit figure export helpers. Existing automatic plot saving and Streamlit remain unchanged.
+
+### Fixed
+
+- Release file handlers when desktop logging is reconfigured and close image files after loading.
+
 ## [1.1.4] - 2026-08-24
 
 ### Fixed

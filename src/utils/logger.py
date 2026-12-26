@@ -175,7 +175,10 @@ def setup_logging(
     root_logger.setLevel(level)
 
     # Remove existing handlers to avoid duplicates
-    root_logger.handlers.clear()
+    for handler in list(root_logger.handlers):
+        root_logger.removeHandler(handler)
+        if isinstance(handler, logging.FileHandler):
+            handler.close()
 
     # Add file handler
     try:

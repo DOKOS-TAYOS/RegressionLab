@@ -1,6 +1,8 @@
 """Shared image loading and scaling for the Tkinter frontend."""
 
+from io import BytesIO
 from pathlib import Path
+from tkinter import Toplevel
 from typing import Any, Optional
 
 
@@ -50,7 +52,7 @@ def preview_path_to_remove_after_display(
 
 
 def load_image_scaled(
-    path: str,
+    path: str | BytesIO,
     max_width: int,
     max_height: int,
 ) -> Optional[Any]:
@@ -62,7 +64,7 @@ def load_image_scaled(
     for raster formats or skip showing.
 
     Args:
-        path: Path to the image file.
+        path: Image file path or in-memory binary stream.
         max_width: Maximum width in pixels.
         max_height: Maximum height in pixels.
 
@@ -74,7 +76,8 @@ def load_image_scaled(
     except ImportError:
         return None
     try:
-        img = Image.open(path).convert("RGB")
+        with Image.open(path) as source:
+            img = source.convert("RGB")
     except OSError:
         return None
     w, h = img.size
@@ -83,3 +86,50 @@ def load_image_scaled(
         new_size = (int(w * ratio), int(h * ratio))
         img = img.resize(new_size, Image.Resampling.LANCZOS)
     return ImageTk.PhotoImage(img)
+
+
+def load_figure_scaled(figure: Any, max_width: int, max_height: int) -> Optional[Any]:
+    """Render a figure to a transient PNG buffer, without creating a file."""
+    from config import PLOT_CONFIG
+
+    try:
+        with BytesIO() as buffer:
+            figure.savefig(
+                buffer, format="png", bbox_inches="tight", dpi=PLOT_CONFIG["dpi"]
+            )
+            buffer.seek(0)
+            return load_image_scaled(buffer, max_width, max_height)
+    except (OSError, ValueError):
+        return None
+
+
+def save_figure_dialog(parent: Toplevel, figure: Any) -> None:
+    """Save only to a destination explicitly selected by the user."""
+    from tkinter import filedialog, messagebox
+
+    from config import FILE_CONFIG, PLOT_CONFIG
+    from i18n import t
+
+    extension = FILE_CONFIG["plot_format"]
+    formats = {
+        "png": ("PNG", "*.png"),
+        "jpg": ("JPEG", "*.jpg"),
+        "pdf": ("PDF", "*.pdf"),
+    }
+    filetypes = [formats[extension]]
+    filetypes.extend(value for key, value in formats.items() if key != extension)
+    destination = filedialog.asksaveasfilename(
+        parent=parent,
+        title=t("data_analysis.save"),
+        initialfile=f"plot.{extension}",
+        defaultextension=f".{extension}",
+        filetypes=filetypes,
+    )
+    if not destination:
+        return
+    try:
+        if Path(destination).suffix.lower() not in (".png", ".jpg", ".jpeg", ".pdf"):
+            raise ValueError("PNG, JPG, PDF")
+        figure.savefig(destination, bbox_inches="tight", dpi=PLOT_CONFIG["dpi"])
+    except (OSError, ValueError) as error:
+        messagebox.showerror(t("data_analysis.save"), str(error), parent=parent)
