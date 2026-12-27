@@ -1,5 +1,5 @@
 @echo off
-setlocal
+setlocal DisableDelayedExpansion
 REM ============================================================================
 REM RegressionLab - Setup Script for Windows
 REM ============================================================================
@@ -79,12 +79,13 @@ echo.
 echo [7/7] Creating desktop shortcut...
 set "DESKTOP=%USERPROFILE%\Desktop"
 set "SHORTCUT_NAME=RegressionLab.lnk"
+set "SHORTCUT_PATH=%DESKTOP%\%SHORTCUT_NAME%"
 set "TARGET_PATH=%~dp0bin\run.bat"
 set "WORKING_DIR=%~dp0"
 set "ICON_PATH=%~dp0images\RegressionLab_icon_low_res.ico"
 
-REM Create shortcut using PowerShell
-powershell -Command "$WshShell = New-Object -ComObject WScript.Shell; $Shortcut = $WshShell.CreateShortcut('%DESKTOP%\%SHORTCUT_NAME%'); $Shortcut.TargetPath = '%TARGET_PATH%'; $Shortcut.WorkingDirectory = '%WORKING_DIR%'; $Shortcut.IconLocation = '%ICON_PATH%'; $Shortcut.Description = 'RegressionLab - Quick Launch'; $Shortcut.Save()" >nul 2>&1
+REM Pass paths as environment data, not interpolated PowerShell code.
+powershell -NoProfile -NonInteractive -Command "$ErrorActionPreference = 'Stop'; $WshShell = New-Object -ComObject WScript.Shell; $Shortcut = $WshShell.CreateShortcut($env:SHORTCUT_PATH); $Shortcut.TargetPath = $env:TARGET_PATH; $Shortcut.WorkingDirectory = $env:WORKING_DIR; $Shortcut.IconLocation = $env:ICON_PATH; $Shortcut.Description = 'RegressionLab - Quick Launch'; $Shortcut.Save()" >nul 2>&1
 
 if errorlevel 1 (
     echo       Warning: Could not create desktop shortcut
