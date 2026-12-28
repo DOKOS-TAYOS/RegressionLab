@@ -15,12 +15,10 @@
     "isolatedModules": true,
     "noEmit": true,
     "jsx": "react-jsx",
-    "baseUrl": ".",
     "paths": {
-      "@/*": ["src/*"],
+      "@/*": ["./src/*"],
       "@locales/*": ["../src/locales/*"]
     }
   },
-  "include": ["src"],
-  "references": [{ "path": "./electron.tsconfig.json" }]
+  "include": ["src"]
 }
