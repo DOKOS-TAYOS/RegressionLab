@@ -831,7 +831,7 @@ export function FitWorkspacePage() {
                           })
                         }
                       >
-                        {draft.dataset.baseVariables.map((name) => (
+                        {draft.dataset?.baseVariables.map((name) => (
                           <option key={name} value={name}>
                             {name}
                           </option>
