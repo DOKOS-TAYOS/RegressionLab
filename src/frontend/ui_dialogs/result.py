@@ -1,7 +1,7 @@
 """Result window for displaying fitting results and plot."""
 
 from pathlib import Path
-from tkinter import Frame, Toplevel, Text, PhotoImage, ttk, Entry, StringVar
+from tkinter import Canvas, Frame, Toplevel, Text, PhotoImage, ttk, Entry, StringVar
 from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
@@ -164,6 +164,21 @@ def _show_prediction_dialog(parent: Toplevel, fit_info: Dict[str, Any]) -> None:
     place_window_centered(pred_win, preserve_size=True)
 
 
+def _result_window_size(
+    content_width: int, content_height: int, screen_width: int, screen_height: int
+) -> tuple[int, int]:
+    """Leave room for window decorations and the taskbar on smaller displays."""
+    return (
+        max(1, min(content_width, int(screen_width * 0.9))),
+        max(1, min(content_height, int(screen_height * 0.85))),
+    )
+
+
+def _actions_fit_in_row(width: int, button_widths: list[int], padding: int) -> bool:
+    """Determine whether all actions fit side by side without clipping."""
+    return width >= sum(button_widths) + 2 * padding * len(button_widths)
+
+
 def create_result_window(
     fit_name: str,
     text: str,
@@ -227,13 +242,67 @@ def create_result_window(
 
     _pad = UI_STYLE["padding"]
 
+    # Reserve the action area before allowing the viewport to expand. The
+    # footer is never part of the scrollable region.
+    button_frame = Frame(plot_level, bg=UI_STYLE["bg"])
+    button_frame.pack(side="bottom", fill="x", padx=_pad, pady=_pad)
+    button_row = Frame(button_frame, bg=UI_STYLE["bg"])
+    button_row.pack(anchor="center")
+
+    viewport = Frame(plot_level, bg=UI_STYLE["bg"])
+    viewport.pack(side="top", fill="both", expand=True)
+    viewport.rowconfigure(0, weight=1)
+    viewport.columnconfigure(0, weight=1)
+    canvas = Canvas(viewport, bg=UI_STYLE["bg"], highlightthickness=0, takefocus=True)
+    vertical = ttk.Scrollbar(viewport, orient="vertical", command=canvas.yview)
+    horizontal = ttk.Scrollbar(viewport, orient="horizontal", command=canvas.xview)
+    canvas.configure(yscrollcommand=vertical.set, xscrollcommand=horizontal.set)
+    canvas.grid(row=0, column=0, sticky="nsew")
+    vertical.grid(row=0, column=1, sticky="ns")
+    horizontal.grid(row=1, column=0, sticky="ew")
+
+    content = Frame(canvas, bg=UI_STYLE["bg"])
+    canvas.create_window((0, 0), window=content, anchor="nw")
+
+    def _update_scrollregion(_event: Any = None) -> None:
+        canvas.configure(scrollregion=canvas.bbox("all"))
+
+    content.bind("<Configure>", _update_scrollregion)
+
+    # Keyboard access to the viewport without stealing the 3D plot's own
+    # interaction bindings or the Text widgets' selection shortcuts.
+    def _scroll(axis: str, amount: int, units: str = "units") -> str:
+        (canvas.xview_scroll if axis == "x" else canvas.yview_scroll)(amount, units)
+        return "break"
+
+    for key, axis, amount, units in (
+        ("<Up>", "y", -1, "units"),
+        ("<Down>", "y", 1, "units"),
+        ("<Left>", "x", -1, "units"),
+        ("<Right>", "x", 1, "units"),
+        ("<Prior>", "y", -1, "pages"),
+        ("<Next>", "y", 1, "pages"),
+    ):
+        canvas.bind(key, lambda _e, a=axis, n=amount, u=units: _scroll(a, n, u))
+
+    def _wheel(event: Any) -> str:
+        return _scroll("y", -1 if event.delta > 0 else 1)
+
+    def _bind_wheel(widget: Any) -> None:
+        widget.bind("<MouseWheel>", _wheel)
+        widget.bind("<Button-4>", lambda _e: _scroll("y", -1))
+        widget.bind("<Button-5>", lambda _e: _scroll("y", 1))
+
+    for widget in (canvas, content):
+        _bind_wheel(widget)
+
     equation_lines = equation_str.split("\n")
     equation_height = max(1, len(equation_lines))
     equation_width = (
         max(len(line) for line in equation_lines) + 2 if equation_lines else 2
     )
     plot_level.equation_text = Text(
-        plot_level,
+        content,
         relief=_RESULT_FRAME_RELIEF,
         borderwidth=_RESULT_FRAME_BORDER,
         bg=UI_STYLE["bg"],
@@ -252,7 +321,7 @@ def create_result_window(
     max_line_length = max(len(line) for line in text_lines) if text_lines else 0
     param_width = max_line_length + 2
     plot_level.middle_frame = Frame(
-        plot_level,
+        content,
         relief=_RESULT_FRAME_RELIEF,
         borderwidth=_RESULT_FRAME_BORDER,
         bg=UI_STYLE["bg"],
@@ -309,15 +378,14 @@ def create_result_window(
             text=t("dialog.plot_preview_unavailable"),
         )
 
-    button_frame = Frame(plot_level, bg=UI_STYLE["bg"])
     plot_level.accept_button = ttk.Button(
-        button_frame,
+        button_row,
         text=t("dialog.accept"),
         command=_on_close,
         style="Primary.TButton",
         width=UI_STYLE["button_width"],
     )
-    plot_level.accept_button.pack(side="left", padx=_pad, pady=_pad)
+    actions = [plot_level.accept_button]
     focusables = [
         plot_level.equation_text,
         plot_level.label_parameters,
@@ -325,34 +393,84 @@ def create_result_window(
     ]
     if fit_info is not None:
         plot_level.prediction_button = ttk.Button(
-            button_frame,
+            button_row,
             text=t("dialog.prediction"),
             command=lambda: _show_prediction_dialog(plot_level, fit_info),
             width=UI_STYLE["button_width"],
         )
-        plot_level.prediction_button.pack(side="left", padx=_pad, pady=_pad)
-        focusables.append(plot_level.prediction_button)
+        actions.append(plot_level.prediction_button)
+        bind_enter_to_accept(
+            [plot_level.prediction_button], plot_level.prediction_button.invoke
+        )
 
-    plot_level.equation_text.pack(padx=_pad, pady=_pad)
-    plot_level.middle_frame.pack(padx=_pad, pady=_pad)
+    # Reflow actions when the user narrows the window or uses a larger font.
+    # Grid geometry remains local to the footer and independent of the plot.
+    for index, button in enumerate(actions):
+        button.grid(row=0, column=index, padx=_pad, pady=_pad, sticky="ew")
+
+    def _reflow_actions(event: Any) -> None:
+        in_row = _actions_fit_in_row(
+            event.width, [button.winfo_reqwidth() for button in actions], _pad
+        )
+        for index, button in enumerate(actions):
+            button.grid_configure(
+                row=0 if in_row else index, column=index if in_row else 0
+            )
+
+    button_frame.bind("<Configure>", _reflow_actions)
+
+    plot_level.equation_text.pack(anchor="w", padx=_pad, pady=_pad)
+    plot_level.middle_frame.pack(anchor="w", padx=_pad, pady=_pad)
+    for widget in (
+        plot_level.equation_text,
+        plot_level.label_parameters,
+        plot_level.middle_frame,
+    ):
+        _bind_wheel(widget)
+    if plot_level.matplotlib_canvas is None:
+        _bind_wheel(plot_level.image)
     plot_level.label_parameters.pack(
         in_=plot_level.middle_frame, side="left", padx=_pad, pady=_pad
     )
     plot_level.image.pack(
         in_=plot_level.middle_frame, side="left", padx=_pad, pady=_pad
     )
-    button_frame.pack(padx=_pad, pady=_pad)
-
-    bind_enter_to_accept(focusables + [plot_level], _on_close)
+    bind_enter_to_accept(focusables + [canvas, plot_level], _on_close)
 
     plot_level.accept_button.focus_set()
     plot_level.protocol("WM_DELETE_WINDOW", _on_close)
-    plot_level.resizable(
-        plot_level.matplotlib_canvas is not None,
-        plot_level.matplotlib_canvas is not None,
-    )
+    plot_level.resizable(True, True)
     if plot_level.matplotlib_canvas is not None:
         plot_level._figure_3d = figure_3d  # keep reference to avoid garbage collection
 
-    place_window_centered(plot_level, preserve_size=True)
+    plot_level.update_idletasks()
+    screen_width = plot_level.winfo_screenwidth()
+    screen_height = plot_level.winfo_screenheight()
+    desired_width = max(
+        content.winfo_reqwidth(), button_row.winfo_reqwidth() + 2 * _pad
+    )
+    desired_height = (
+        content.winfo_reqheight() + button_frame.winfo_reqheight() + 2 * _pad
+    )
+    width, height = _result_window_size(
+        desired_width + vertical.winfo_reqwidth(),
+        desired_height + horizontal.winfo_reqheight(),
+        screen_width,
+        screen_height,
+    )
+    # A narrow window can stack the actions. Keep enough room for both actions
+    # and a usable viewport, without imposing the content's requested size.
+    minimum_width = max(button.winfo_reqwidth() for button in actions) + 4 * _pad
+    minimum_height = (
+        sum(button.winfo_reqheight() + 2 * _pad for button in actions) + 2 * _pad + 80
+    )
+    plot_level.minsize(min(width, minimum_width), min(height, minimum_height))
+    place_window_centered(
+        plot_level,
+        width=width,
+        height=height,
+        max_width_ratio=0.9,
+        max_height_ratio=0.85,
+    )
+    _update_scrollregion()
     return plot_level
