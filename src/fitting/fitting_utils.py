@@ -86,7 +86,7 @@ class _PreparedFitData:
     x_names: List[str]
     x: Any
     y: np.ndarray
-    uy: np.ndarray
+    uy: Optional[np.ndarray]
 
 
 def _normalize_x_names(x_name: Union[str, List[str]]) -> List[str]:
@@ -100,25 +100,26 @@ def _normalize_x_names(x_name: Union[str, List[str]]) -> List[str]:
     return names
 
 
+def _validate_fit_inputs(data: Any, x_names: List[str], y_name: str) -> None:
+    """Validate all selected columns, retaining the localized validation reason."""
+    from utils import validate_fitting_data
+
+    try:
+        for name in x_names:
+            validate_fitting_data(data, name, y_name)
+    except Exception as e:
+        logger.error(t("log.data_validation_failed", error=str(e)))
+        raise FittingError(t("error.data_validation_failed", error=str(e))) from e
+
+
 def _prepare_fit_arrays(
     data: Any,
     x_name: Union[str, List[str]],
     y_name: str,
 ) -> _PreparedFitData:
     """Validate fitting inputs and convert to float NumPy arrays."""
-    from utils import validate_fitting_data
-
     x_names = _normalize_x_names(x_name)
-    try:
-        validate_fitting_data(data, x_names[0], y_name)
-        for extra_x in x_names[1:]:
-            if extra_x not in data.columns:
-                raise FittingError(
-                    f"Independent variable '{extra_x}' not found in data"
-                )
-    except Exception as e:
-        logger.error(t("log.data_validation_failed", error=str(e)))
-        raise FittingError(t("error.data_validation_failed", error=str(e)))
+    _validate_fit_inputs(data, x_names, y_name)
 
     if len(x_names) == 1:
         x_arr: Any = np.asarray(data[x_names[0]], dtype=float)
@@ -126,7 +127,12 @@ def _prepare_fit_arrays(
         x_arr = np.column_stack([np.asarray(data[x_n], dtype=float) for x_n in x_names])
 
     y_arr = np.asarray(data[y_name], dtype=float)
-    uy_arr = np.asarray(data.get(f"u{y_name}", np.zeros_like(y_arr)), dtype=float)
+    y_uncertainty = data.get(f"u{y_name}")
+    uy_arr = None
+    if y_uncertainty is not None:
+        sigma = np.asarray(y_uncertainty, dtype=float)
+        if np.any(sigma > 0):
+            uy_arr = sigma
     logger.debug(
         t(
             "log.data_points_info",
@@ -161,7 +167,7 @@ def _run_curve_fit(
         "ydata": prepared.y,
         "p0": p0,
         "sigma": prepared.uy,
-        "absolute_sigma": True,
+        "absolute_sigma": prepared.uy is not None,
         "maxfev": 10000,
     }
     if bounds is not None:
@@ -229,7 +235,7 @@ def _format_parameter_output(
 def _compute_fit_statistics(
     y: np.ndarray,
     y_fitted: np.ndarray,
-    uy: np.ndarray,
+    uy: Optional[np.ndarray],
     params: Sequence[float],
     param_names: Sequence[str],
 ) -> dict[str, Any]:
@@ -250,10 +256,12 @@ def _compute_fit_statistics(
         fit_stats["r_squared"] = 0.0
         fit_stats["rmse"] = float("nan")
 
-    uy_safe = np.where(np.greater(uy, 1e-15), uy, 1e-15)
-    chi_sq = float(np.sum(((y - y_fitted) / uy_safe) ** 2))
+    # Chi-squared requires known, strictly positive measurement uncertainties.
+    chi_sq = float(np.sum(((y - y_fitted) / uy) ** 2)) if uy is not None else None
     fit_stats["chi_squared"] = chi_sq
-    fit_stats["reduced_chi_squared"] = chi_sq / dof if dof > 0 else float("nan")
+    fit_stats["reduced_chi_squared"] = (
+        chi_sq / dof if chi_sq is not None and dof > 0 else None
+    )
     fit_stats["dof"] = dof
 
     # Confidence intervals are built in a separate helper once uncertainties are available.
@@ -293,15 +301,16 @@ def _append_statistics_lines(
     """Append human-readable statistics lines to result text."""
     lines.append(f"R\u00b2={fit_stats['r_squared']:.6f}")
     lines.append(t("stats.rmse", value=format_scientific(fit_stats["rmse"])))
-    lines.append(
-        t("stats.chi_squared", value=format_scientific(fit_stats["chi_squared"]))
-    )
-    lines.append(
-        t(
-            "stats.reduced_chi_squared",
-            value=format_scientific(fit_stats["reduced_chi_squared"]),
+    for key in ("chi_squared", "reduced_chi_squared"):
+        value = fit_stats[key]
+        lines.append(
+            t(
+                f"stats.{key}",
+                value=t("stats.not_available")
+                if value is None
+                else format_scientific(value),
+            )
         )
-    )
     lines.append(t("stats.dof", value=fit_stats["dof"]))
 
     ci_map = fit_stats.get("confidence_intervals", {})
@@ -671,6 +680,9 @@ def get_fitting_function(
             kwargs["initial_guess_override"] = merged_initial_guess
         if accepts_bounds:
             kwargs["bounds_override"] = merged_bounds
+        # Some predefined estimators access the selected columns before calling
+        # generic_fit. Validate early so UI callers receive a localized reason.
+        _validate_fit_inputs(data, _normalize_x_names(x_name), y_name)
         return base_fit(data, x_name, y_name, **kwargs)
 
     fit_with_overrides.num_independent_vars = int(

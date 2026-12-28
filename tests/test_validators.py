@@ -192,10 +192,21 @@ class TestValidateFittingData:
             validate_fitting_data(df, "x", "y")
 
     def test_missing_uncertainty(self) -> None:
-        """Test validation fails for missing uncertainty columns."""
+        """Test validation allows missing uncertainty columns."""
         df = pd.DataFrame({"x": [1.0, 2.0, 3.0], "y": [2.0, 4.0, 6.0]})
+        validate_fitting_data(df, "x", "y")
+
+    @pytest.mark.parametrize("sigma", [[0.0, 0.1, 0.2], [0.2, -0.1, 0.2]])
+    def test_invalid_y_uncertainties(self, valid_data, sigma):
+        valid_data["uy"] = sigma
         with pytest.raises(DataValidationError):
-            validate_fitting_data(df, "x", "y")
+            validate_fitting_data(valid_data, "x", "y")
+
+    @pytest.mark.parametrize("sigma", [[0.0, 0.0, 0.0], [0.1, 0.2, 0.3]])
+    def test_valid_y_uncertainties_without_x_uncertainty(self, valid_data, sigma):
+        valid_data = valid_data.drop(columns="ux")
+        valid_data["uy"] = sigma
+        validate_fitting_data(valid_data, "x", "y")
 
 
 class TestValidateParameterNames:

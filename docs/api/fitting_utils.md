@@ -14,12 +14,12 @@ This module provides the core fitting utilities used by all fitting functions in
 
 The main fitting function used by all equation-specific fitters.
 
-Generic curve fitting using `scipy.optimize.curve_fit`. This function handles weighted fitting based on uncertainties, calculates parameter uncertainties, computes R² and additional statistics (RMSE, chi-squared, reduced chi-squared, degrees of freedom, confidence intervals).
+Generic curve fitting using `scipy.optimize.curve_fit`. This function supports weighted fitting with strictly positive Y uncertainties and unweighted fitting with missing or all-zero Y uncertainties, calculates parameter uncertainties, computes R² and additional statistics (RMSE, chi-squared, reduced chi-squared, degrees of freedom, confidence intervals).
 
 Before calling `curve_fit`, `x`, `y`, and their uncertainty arrays are converted to NumPy arrays with `dtype=float` to ensure consistent behavior (e.g., when `data` is a pandas DataFrame). The optimizer uses `maxfev=10000` to allow more iterations and improve convergence for polynomial and nonlinear models.
 
 **Parameters:**
-- `data`: Data dictionary or DataFrame containing x, y and their uncertainties
+- `data`: Data dictionary or DataFrame containing x, y and optional uncertainty columns
 - `x_name`: Name of the x variable, or list of variable names for multidimensional fitting (e.g. `['x_0', 'x_1']`)
 - `y_name`: Name of the y variable
 - `fit_func`: Function to fit (e.g., `linear_function_with_n`, `sin_function`, etc.)
@@ -247,7 +247,7 @@ data = {
     'x': x_array,
     'y': y_array,
     'ux': x_uncertainties,  # Optional
-    'uy': y_uncertainties   # Used as weights
+    'uy': y_uncertainties   # Strictly positive values used as weights
 }
 
 # generic_fit automatically extracts and uses uy as sigma
@@ -255,7 +255,7 @@ data = {
 popt, pcov = curve_fit(fit_func, x, y, sigma=uy, absolute_sigma=True)
 ```
 
-This gives more weight to data points with smaller uncertainties, which is statistically correct for experimental data.
+This gives more weight to data points with smaller uncertainties. With missing or all-zero Y uncertainties, the fit is unweighted and covariance is scaled using residual variance; χ² and reduced χ² are unavailable. Mixed zero/positive Y uncertainties are rejected. X uncertainties are plotted but do not weight the fit.
 
 ## Advanced Usage
 
