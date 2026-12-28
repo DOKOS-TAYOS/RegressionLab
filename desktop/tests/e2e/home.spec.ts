@@ -3,10 +3,13 @@ import path from "node:path";
 
 test("desktop shell boots to the home screen", async () => {
   const app = await electron.launch({
-    args: [path.resolve(__dirname, "../../dist-electron/main.js")],
+    args: [path.resolve(__dirname, "../..")],
   });
 
-  const window = await app.firstWindow();
-  await expect(window.getByText("RegressionLab")).toBeVisible();
-  await app.close();
+  try {
+    const window = await app.firstWindow();
+    await expect(window.getByRole("heading", { name: "RegressionLab", exact: true })).toBeVisible();
+  } finally {
+    await app.close();
+  }
 });
