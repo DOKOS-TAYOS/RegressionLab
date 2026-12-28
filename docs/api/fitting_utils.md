@@ -10,7 +10,7 @@ This module provides the core fitting utilities used by all fitting functions in
 
 ### Fitting Operations
 
-#### `generic_fit(data: Any, x_name: str, y_name: str, fit_func: Callable, param_names: List[str], equation_template: Optional[str], initial_guess: Optional[List[float]] = None, bounds: Optional[Tuple[Sequence[float], Sequence[float]]] = None, equation_formula: Optional[str] = None) -> Tuple[str, NDArray, str, Optional[dict]]`
+#### `generic_fit(data: Any, x_name: str, y_name: str, fit_func: Callable, param_names: List[str], equation_template: Optional[str], initial_guess: Optional[List[float]] = None, bounds: Optional[Tuple[Sequence[float], Sequence[float]]] = None, equation_formula: Optional[str] = None, *, parameter_transform: Optional[Tuple[Sequence[float], Sequence[float]]] = None) -> Tuple[str, NDArray, str, Optional[dict]]`
 
 The main fitting function used by all equation-specific fitters.
 
@@ -28,6 +28,7 @@ Before calling `curve_fit`, `x`, `y`, and their uncertainty arrays are converted
 - `initial_guess`: Optional initial parameter values for fitting (improves convergence)
 - `bounds`: Optional `(lower_bounds, upper_bounds)` tuple for parameters; avoids overflow in exponentials
 - `equation_formula`: Optional original formula string (e.g., `"y = mx + n"`); used for custom fits; predefined fits use EQUATIONS config lookup
+- `parameter_transform`: Optional `(offset, scale)` pair (one finite offset and positive finite scale per parameter) to optimize in normalized coordinates. Guesses, bounds, returned parameters, covariance and `fit_func` stay in the model's original units.
 
 **Returns:**
 - Tuple containing:

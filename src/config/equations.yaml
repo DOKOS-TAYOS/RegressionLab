@@ -119,7 +119,7 @@ gaussian_function:
 
 square_pulse_function:
   function: fit_square_pulse_function
-  formula: "y = A if |x-t0| ≤ w/2, else 0"
+  formula: "y ≈ A if |x-t0| ≤ w/2, else 0 (smooth edges)"
   format: "y=pulse(A={A}, t0={t0}, w={w})"
   param_names: [A, t0, w]
 

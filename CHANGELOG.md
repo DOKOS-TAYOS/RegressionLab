@@ -8,10 +8,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Make smooth square-pulse fits invariant to changes of the x unit, correct the initial pulse center estimate, and retain fitted parameters and uncertainties in the original units (#61).
+
 ## [1.2.0] - 2026-12-26
 
 ### Security
 
+- Treat Windows source-installer shortcut paths as data, supporting apostrophes and other special characters without constructing PowerShell code from paths.
 - Align the source build and development tool minimums with the reviewed Store adapter minimums; preserve runtime dependencies and Python support.
 - Add defusedxml to protect OpenPyXL XML parsing and provide automated dependency auditing and a best-effort security maintenance policy.
 - Keep web uploads and derived figures scoped to the session; use temporary upload storage and in-memory plot data instead of retaining persistent preview files. Document the distinction between local use and hosted service data handling.

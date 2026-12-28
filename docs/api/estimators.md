@@ -324,8 +324,8 @@ print(f"a: {a:.3f}, b: {b:.3f}, c: {c:.3f}")
 Estimate `(A, t0, w)` for a smooth square pulse: amplitude, center time, width.
 
 - `A` from peak-to-peak
-- `t0` from center of mass of `y` (absolute value)
-- `w` from support of elevated region
+- `t0` from the midpoint between the smallest and largest `x` at or above half height
+- `w` from the span of that elevated region (or a fraction of the data range if only one distinct `x` is elevated)
 
 **Parameters:**
 - `x`: Independent variable array (e.g., time)

@@ -366,7 +366,9 @@ def estimate_exponential_parameters(x: Any, y: Any) -> Tuple[float, float]:
 def estimate_square_pulse_parameters(x: Any, y: Any) -> Tuple[float, float, float]:
     """
     Estimate (A, t0, w) for a smooth square pulse: amplitude, center time, width.
-    A from peak-to-peak, t0 from center of mass of ``y`` (absolute value), w from support of elevated region.
+    A from peak-to-peak; t0 and w from the midpoint and span of the region
+    at or above half height. With only one distinct elevated x, use that x
+    and a width based on the data range.
 
     Args:
         x: Independent variable array (e.g. time)
@@ -378,17 +380,15 @@ def estimate_square_pulse_parameters(x: Any, y: Any) -> Tuple[float, float, floa
     x = np.asarray(x, dtype=float)
     y = np.asarray(y, dtype=float)
     A_0 = float(np.ptp(y)) or 1.0
-    idx_max = int(np.argmax(y))
-    t0_0 = float(x[idx_max])
     x_range = float(np.ptp(x))
     half = np.min(y) + 0.5 * (np.max(y) - np.min(y))
-    above = np.where(y >= half)[0]
-    if len(above) >= 2:
-        w_0 = float(np.ptp(x[above]))
-    else:
-        w_0 = x_range / 5.0 if x_range > 0 else 1.0
+    elevated_x = x[y >= half]
+    left = float(np.min(elevated_x))
+    right = float(np.max(elevated_x))
+    w_0 = right - left
+    t0_0 = left + w_0 / 2.0
     if w_0 <= 0:
-        w_0 = 1.0
+        w_0 = x_range / 5.0 if x_range > 0 else 1.0
     return A_0, t0_0, w_0
 
 
