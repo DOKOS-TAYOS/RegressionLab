@@ -37,7 +37,7 @@ The main desktop application in this branch is:
 - Python 3.12 or newer
 - Node.js 22 or newer
 - npm
-- Windows 10/11, macOS, or Linux
+- 64-bit Windows 10/11, macOS 13 (Ventura) or newer, or a supported 64-bit Linux distribution (x64 or arm64). Electron 44 and newer no longer support 32-bit Windows/Linux ARM builds, macOS 12, or the Linux Unity desktop environment.
 
 ## Desktop Installation
 
@@ -170,7 +170,14 @@ Desktop frontend:
 ```bash
 npm --prefix desktop test
 npm --prefix desktop run build
+npm --prefix desktop run test:e2e
 ```
+
+The desktop smoke test launches Electron and its Python sidecar. Activate the
+project virtual environment first (or set `REGRESSIONLAB_PYTHON` to its Python
+executable). On headless Linux, set `REGRESSIONLAB_E2E_HEADLESS=1` to run the
+smoke test with GPU acceleration disabled; this does not replace native display
+or GPU validation.
 
 ## Main Dependencies
 
