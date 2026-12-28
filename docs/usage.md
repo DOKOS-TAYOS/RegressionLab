@@ -266,8 +266,10 @@ time,utime,temperature,utemperature
 
 **Rules for uncertainty columns**:
 - Uncertainties must be non-negative.
-- If present, they will be used for weighted fitting.
-- They will be displayed as error bars in plots.
+- Both uncertainty columns are optional and are displayed as error bars when provided.
+- Y uncertainties must be strictly positive for weighted least squares. Missing or all-zero Y uncertainties select ordinary unweighted least squares, with parameter covariance estimated from residual variance. Mixing zero and positive Y uncertainties is rejected.
+- X uncertainties are shown as error bars but are not used as fitting weights.
+- Chi-squared and reduced chi-squared are unavailable without positive Y uncertainties.
 
 ### Supported File Formats
 - **CSV** (`.csv`): Comma-separated values.
@@ -346,7 +348,7 @@ $$
 
 #### χ² (Chi-squared)
 
-Sum of squared residuals weighted by uncertainties. Lower values indicate better fit when uncertainties are well estimated. Only calculated when uncertainty data is available.
+Sum of squared residuals weighted by uncertainties. Lower values indicate better fit when uncertainties are well estimated. Only calculated when all Y uncertainties are strictly positive. Reduced chi-squared additionally requires positive degrees of freedom.
 
 $$
 \chi^2 = \sum_{i=1}^{n} \frac{(y_i - \hat{y}_i)^2}{\sigma_i^2}

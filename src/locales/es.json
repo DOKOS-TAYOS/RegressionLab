@@ -141,6 +141,7 @@
     "multiple_loop_hint": "Puede subir otro conjunto de archivos y pulsar de nuevo el botón para otro round de ajustes con la misma ecuación."
   },
   "stats": {
+    "not_available": "No disponible",
     "chi_squared": "χ²={value}",
     "reduced_chi_squared": "χ²_red={value}",
     "dof": "ν (g.l.)={value}",
@@ -149,6 +150,8 @@
     "param_ci_95_na": "{param} IC 95%: N/A"
   },
   "error": {
+    "data_validation_failed": "Error de validación de datos: {error}",
+    "mixed_zero_uncertainties": "La columna '{column}' mezcla incertidumbres nulas y positivas. Usa valores estrictamente positivos para un ajuste ponderado, u omite la columna o usa solo ceros para un ajuste no ponderado.",
     "title": "Error",
     "fitting_error": "Error de ajuste",
     "fitting_failed": "El ajustador no ha sido capaz de ajustar los datos.",
@@ -210,6 +213,7 @@
     "invalid_data_filtered": "Se filtraron {count} filas con valores inválidos (NaN, Inf)"
   },
   "log": {
+    "data_validation_failed": "Error de validación de datos: {error}",
     "application_starting": "RegressionLab application starting",
     "application_closed": "Application closed normally",
     "version": "Version: {version}",

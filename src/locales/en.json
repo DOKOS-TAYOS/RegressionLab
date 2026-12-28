@@ -141,6 +141,7 @@
     "multiple_loop_hint": "You can upload another set of files and click the button again for another round of fits with the same equation."
   },
   "stats": {
+    "not_available": "N/A",
     "chi_squared": "χ²={value}",
     "reduced_chi_squared": "χ²_red={value}",
     "dof": "ν (d.o.f.)={value}",
@@ -149,6 +150,8 @@
     "param_ci_95_na": "{param} 95% CI: N/A"
   },
   "error": {
+    "data_validation_failed": "Data validation failed: {error}",
+    "mixed_zero_uncertainties": "Column '{column}' mixes zero and positive uncertainties. Use strictly positive values for weighted fitting, or omit the column/use all zeros for unweighted fitting.",
     "title": "Error",
     "fitting_error": "Fitting error",
     "fitting_failed": "The fitter was unable to fit the data.",
@@ -210,6 +213,7 @@
     "invalid_data_filtered": "Filtered {count} rows with invalid values (NaN, Inf)"
   },
   "log": {
+    "data_validation_failed": "Data validation failed: {error}",
     "application_starting": "RegressionLab application starting",
     "application_closed": "Application closed normally",
     "version": "Version: {version}",

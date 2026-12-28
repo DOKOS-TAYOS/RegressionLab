@@ -217,7 +217,7 @@ def validate_fitting_data(
         - DataFrame is not empty
         - Required columns exist
         - Data is numeric
-        - Uncertainty columns exist and are valid
+        - Optional uncertainty columns are valid; Y uncertainties are all positive or all zero
 
     Args:
         data: DataFrame or dict with data to fit (dict is converted to DataFrame).
@@ -243,9 +243,18 @@ def validate_fitting_data(
     _validate_numeric_data(data[x_name], x_name)
     _validate_numeric_data(data[y_name], y_name)
 
-    # Validate uncertainty columns
-    _validate_uncertainty_column(data, x_name)
-    _validate_uncertainty_column(data, y_name)
+    # Missing uncertainty columns are allowed. X uncertainties are error bars
+    # only; Y uncertainties determine whether the fit is weighted.
+    for name in (x_name, y_name):
+        if f"u{name}" in data.columns:
+            _validate_uncertainty_column(data, name)
+    y_uncertainty = f"u{y_name}"
+    if y_uncertainty in data.columns:
+        sigma = data[y_uncertainty]
+        if (sigma == 0).any() and (sigma > 0).any():
+            raise DataValidationError(
+                t("error.mixed_zero_uncertainties", column=y_uncertainty)
+            )
 
     logger.info(t("log.fitting_data_validation_successful", points=len(data)))
 

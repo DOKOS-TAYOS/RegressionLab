@@ -141,6 +141,7 @@
     "multiple_loop_hint": "Sie können einen weiteren Satz Dateien hochladen und die Schaltfläche erneut klicken für eine weitere Runde mit derselben Gleichung."
   },
   "stats": {
+    "not_available": "Nicht verfügbar",
     "chi_squared": "χ²={value}",
     "reduced_chi_squared": "χ²_red={value}",
     "dof": "ν (F.g.)={value}",
@@ -149,6 +150,8 @@
     "param_ci_95_na": "{param} 95%-KI: N/V"
   },
   "error": {
+    "data_validation_failed": "Datenvalidierung fehlgeschlagen: {error}",
+    "mixed_zero_uncertainties": "Die Spalte '{column}' enthält sowohl Nullwerte als auch positive Unsicherheiten. Verwende ausschließlich positive Werte für eine gewichtete Anpassung oder lasse die Spalte weg bzw. verwende nur Nullen für eine ungewichtete Anpassung.",
     "title": "Fehler",
     "fitting_error": "Anpassungsfehler",
     "fitting_failed": "Die Anpassung der Daten ist fehlgeschlagen.",
@@ -210,6 +213,7 @@
     "invalid_data_filtered": "{count} Zeilen mit ungültigen Werten (NaN, Inf) gefiltert"
   },
   "log": {
+    "data_validation_failed": "Datenvalidierung fehlgeschlagen: {error}",
     "application_starting": "RegressionLab-Anwendung wird gestartet",
     "application_closed": "Anwendung normal beendet",
     "version": "Version: {version}",

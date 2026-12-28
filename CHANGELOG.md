@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Allow fitting without measurement uncertainties, estimate unweighted parameter covariance from residuals, and report localized validation errors and unavailable chi-squared statistics accurately (#58).
 - Make smooth square-pulse fits invariant to changes of the x unit, correct the initial pulse center estimate, and retain fitted parameters and uncertainties in the original units (#61).
 
 ## [1.2.0] - 2026-12-26

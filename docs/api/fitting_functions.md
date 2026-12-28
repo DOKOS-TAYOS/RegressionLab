@@ -432,6 +432,8 @@ Fit Hermite polynomial expansion up to degree 4: extends `fit_hermite_polynomial
 
 ## Data Format
 
+Missing or all-zero Y uncertainties trigger unweighted least squares with residual-based parameter covariance. Strictly positive Y uncertainties trigger weighted least squares with absolute measurement uncertainties. Mixed zero/positive Y uncertainties and negative uncertainties are invalid. X uncertainties affect plotted error bars, not fitting weights. Chi-squared statistics are only available for weighted fits.
+
 All fitting functions expect a `DataLike` object (dictionary or pandas DataFrame) with the following structure:
 
 ```python
@@ -440,7 +442,7 @@ data = {
     'x': np.array([...]),      # Independent variable (required)
     'y': np.array([...]),      # Dependent variable (required)
     'ux': np.array([...]),     # X uncertainties (optional)
-    'uy': np.array([...])      # Y uncertainties (optional, used for weighted fitting)
+    'uy': np.array([...])      # Y uncertainties (optional; positive values weight the fit)
 }
 
 # DataFrame format
