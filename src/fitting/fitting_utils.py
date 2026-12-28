@@ -146,6 +146,7 @@ def _run_curve_fit(
     initial_guess: Optional[List[float]],
     bounds: Optional[Tuple[Sequence[float], Sequence[float]]],
     n_params: int,
+    parameter_transform: Optional[Tuple[Sequence[float], Sequence[float]]] = None,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Execute scipy curve_fit with consistent error translation."""
     from scipy.optimize import curve_fit
@@ -166,8 +167,32 @@ def _run_curve_fit(
     if bounds is not None:
         fit_kwargs["bounds"] = bounds
     try:
+        if parameter_transform is not None:
+            # Optimize p = offset + scale * q in dimensionless coordinates q.
+            # Keep the model, public parameters, bounds and covariance in p units.
+            offset, scale = (np.asarray(v, dtype=float) for v in parameter_transform)
+            if (
+                offset.shape != (n_params,)
+                or scale.shape != (n_params,)
+                or not np.all(np.isfinite(offset))
+                or not np.all(np.isfinite(scale) & (scale > 0))
+            ):
+                raise ValueError("Invalid optimizer parameter transform")
+
+            def normalized_fit(x: Any, *q: float) -> Any:
+                return fit_func(x, *(offset + scale * np.asarray(q)))
+
+            fit_kwargs["f"] = normalized_fit
+            fit_kwargs["p0"] = (np.asarray(p0) - offset) / scale
+            if bounds is not None:
+                fit_kwargs["bounds"] = tuple(
+                    (np.asarray(bound) - offset) / scale for bound in bounds
+                )
         logger.debug(t("log.attempting_curve_fitting"))
         params, cov = curve_fit(**fit_kwargs)
+        if parameter_transform is not None:
+            params = offset + scale * params
+            cov = scale[:, None] * cov * scale[None, :]
         logger.debug(t("log.curve_fitting_successful"))
         return np.asarray(params, dtype=float), np.asarray(cov, dtype=float)
     except RuntimeError as e:
@@ -305,8 +330,15 @@ def generic_fit(
     initial_guess: Optional[List[float]] = None,
     bounds: Optional[Tuple[Sequence[float], Sequence[float]]] = None,
     equation_formula: Optional[str] = None,
+    *,
+    parameter_transform: Optional[Tuple[Sequence[float], Sequence[float]]] = None,
 ) -> Tuple[str, Any, str, Optional[dict]]:
-    """Generic fitting function that performs curve fitting with any model."""
+    """Perform curve fitting, optionally normalizing optimizer parameters.
+
+    ``parameter_transform`` is an (offset, positive scale) pair for the affine
+    map from optimizer coordinates to model parameters. Guesses, bounds, returned
+    parameters, covariance and prediction callable all remain in model units.
+    """
     x_names = _normalize_x_names(x_name)
     logger.info(
         t("log.starting_generic_fit", x=str(x_names), y=y_name, params=str(param_names))
@@ -324,6 +356,7 @@ def generic_fit(
         initial_guess=initial_guess,
         bounds=bounds,
         n_params=len(param_names),
+        parameter_transform=parameter_transform,
     )
     params = list(params_array)
 

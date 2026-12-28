@@ -19,9 +19,11 @@ from fitting.functions._base import (
     merge_bounds,
     merge_initial_guess,
 )
+from utils import FittingError
 
-# Steepness of tanh edges in smooth square pulse (larger = sharper edges)
-_SQUARE_PULSE_STEEPNESS = 50.0
+# Dimensionless steepness: a separated edge's 10–90% transition spans about
+# one typical sample interval, without fixing any absolute x unit.
+_SQUARE_PULSE_STEEPNESS_PER_INTERVAL = 2.5
 
 
 def _gaussian_function(t: Numeric, A: float, mu: float, sigma: float) -> Numeric:
@@ -39,16 +41,20 @@ def _binomial_function(t: Numeric, a: float, b: float, c: float) -> Numeric:
     return a / (1.0 + np.exp(-b * (t - c)))
 
 
-def _square_pulse_function(t: Numeric, A: float, t0: float, w: float) -> Numeric:
-    """
-    Smooth square pulse (approximation): y = A * (f(t - (t0-w/2)) - f(t - (t0+w/2)))/2
-    with f(s) = tanh(k*s).
-    """
-    k = _SQUARE_PULSE_STEEPNESS
+def _square_pulse_function(
+    t: Numeric, A: float, t0: float, w: float, *, sample_spacing: float
+) -> Numeric:
+    """Smooth square pulse with edges scaled to the original sample spacing."""
+    relative_t = (np.asarray(t, dtype=float) - t0) / sample_spacing
+    half_width = (w / sample_spacing) / 2.0
+    k = _SQUARE_PULSE_STEEPNESS_PER_INTERVAL
     return (
         A
         * 0.5
-        * (np.tanh(k * (t - (t0 - w / 2.0))) - np.tanh(k * (t - (t0 + w / 2.0))))
+        * (
+            np.tanh(k * (relative_t + half_width))
+            - np.tanh(k * (relative_t - half_width))
+        )
     )
 
 
@@ -218,12 +224,14 @@ def fit_square_pulse_function(
     bounds_override: Optional[
         Tuple[List[Optional[float]], List[Optional[float]]]
     ] = None,
-) -> Tuple[str, NDArray, str]:
+) -> Tuple[str, NDArray, str, Optional[dict]]:
     """
     Fit a smooth square‑pulse model in time.
 
     The underlying function approximates a finite‑width pulse centered at
     ``t0`` with width ``w`` and amplitude ``A`` using hyperbolic tangents.
+    Edge steepness is tied to the median spacing of distinct observed x
+    values, and time parameters are normalized internally for optimization.
 
     Args:
         data: Data source with ``x``, ``y`` and uncertainties.
@@ -233,15 +241,30 @@ def fit_square_pulse_function(
         bounds_override: Optional bounds for ``[A, t0, w]``.
 
     Returns:
-        Tuple ``(text, y_fitted, equation)`` from :func:`generic_fit`.
+        Tuple ``(text, y_fitted, equation, fit_info)`` from :func:`generic_fit`.
+        Parameters and covariance retain the original units of the input.
     """
-    x = data[x_name]
-    y = data[y_name]
-    A_0, t0_0, w_0 = estimate_square_pulse_parameters(x, y)
+    x = np.asarray(data[x_name], dtype=float)
+    y = np.asarray(data[y_name], dtype=float)
+    if x.size < 2 or not np.all(np.isfinite(x)):
+        raise FittingError(
+            "Square pulse fitting requires at least two finite x values."
+        )
+    if y.shape != x.shape or not np.all(np.isfinite(y)):
+        raise FittingError("Square pulse fitting requires matching finite y values.")
     x_range = float(np.ptp(x))
+    if not np.isfinite(x_range) or x_range <= 0:
+        raise FittingError("Square pulse fitting requires a finite, nonzero x range.")
+    sample_spacing = float(np.median(np.diff(np.unique(x))))
+
+    # Capture the training spacing once, including for single-point predictions.
+    def fit_func(t: Numeric, A: float, t0: float, w: float) -> Numeric:
+        return _square_pulse_function(t, A, t0, w, sample_spacing=sample_spacing)
+
+    A_0, t0_0, w_0 = estimate_square_pulse_parameters(x, y)
     x_min, x_max = float(np.min(x)), float(np.max(x))
     computed_bounds = (
-        [1e-9, x_min - x_range, 1e-9],
+        [1e-9, x_min - x_range, 1e-9 * x_range],
         [np.inf, x_max + x_range, x_range * 2],
     )
     initial_guess = merge_initial_guess([A_0, t0_0, w_0], initial_guess_override)
@@ -254,11 +277,12 @@ def fit_square_pulse_function(
         data,
         x_name,
         y_name,
-        fit_func=_square_pulse_function,
+        fit_func=fit_func,
         param_names=get_equation_param_names_for_function("fit_square_pulse_function"),
         equation_template=get_equation_format_for_function("fit_square_pulse_function"),
         initial_guess=initial_guess,
         bounds=bounds,
+        parameter_transform=([0.0, x_min, 0.0], [1.0, x_range, x_range]),
     )
 
 

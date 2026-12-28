@@ -403,7 +403,7 @@ Fit logistic (S-shaped, binomial-type) function: `y = a / (1 + exp(-b (x - c)))`
 
 **Note:** Uses automatic parameter estimation and applies bounds to ensure a > 0 and b > 0.
 
-#### `fit_square_pulse_function(data: DataLike, x_name: str, y_name: str, initial_guess_override: Optional[List[Optional[float]]] = None, bounds_override: Optional[Tuple[List[Optional[float]], List[Optional[float]]]] = None) -> Tuple[str, NDArray, str]`
+#### `fit_square_pulse_function(data: DataLike, x_name: str, y_name: str, initial_guess_override: Optional[List[Optional[float]]] = None, bounds_override: Optional[Tuple[List[Optional[float]], List[Optional[float]]]] = None) -> Tuple[str, NDArray, str, Optional[dict]]`
 
 Fit smooth square pulse function (approximated using hyperbolic tangents).
 
@@ -412,7 +412,7 @@ Fit smooth square pulse function (approximated using hyperbolic tangents).
 - `t0`: Center time/position
 - `w`: Width of the pulse
 
-**Note:** Uses automatic parameter estimation with bounds based on data range.
+**Note:** The smooth transition uses a steepness of `2.5 / median_spacing`, where `median_spacing` is the median positive interval between sorted distinct input `x` values. It is fixed for that fit, including subsequent predictions, and is not a fitted edge-rise parameter. The center and width are optimized in normalized coordinates; guesses, bounds, fitted parameters and uncertainties use the original `x` units. The initial center is the midpoint of the elevated region. A finite, nonzero `x` range is required.
 
 #### `fit_hermite_polynomial_3(data: DataLike, x_name: str, y_name: str, initial_guess_override: Optional[List[Optional[float]]] = None, bounds_override: Optional[Tuple[List[Optional[float]], List[Optional[float]]]] = None) -> Tuple[str, NDArray, str]`
 
