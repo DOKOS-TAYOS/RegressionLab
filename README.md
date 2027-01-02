@@ -155,7 +155,7 @@ Open the desktop application or local Streamlit app. Select a linear fit with in
 | **Pandas** | >= 2.3 | Data manipulation |
 | **OpenPyXL** | >= 3.1 | Excel file handling |
 | **defusedxml** | >= 0.7.1 | Harden OpenPyXL's XML parser against entity expansion |
-| **Pillow** | >= 13.0.0 | Image handling (GUI, logos) |
+| **Pillow** | >= 13.1.0 | Image handling (GUI, logos) |
 | **Python-dotenv** | >= 1.0 | Environment configuration |
 | **Colorama** | >= 0.4 | Terminal colors |
 | **PyYAML** | >= 6.0 | YAML config (equations) |

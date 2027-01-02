@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- Require Pillow 13.1.0 or later to avoid the ImageMath integer overflow advisory.
+
 ### Fixed
 
 - Keep desktop fitting-result actions visible in smaller windows and with larger fonts by scrolling the result content and reflowing the action buttons (#59).
